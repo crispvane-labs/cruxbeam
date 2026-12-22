@@ -17,6 +17,13 @@
     "[class*='active-cell-border']"
   ];
 
+  // Google Sheets modal dialogs where the crosshair should stay hidden
+  const MODAL_SELECTORS = [
+    ".modal-dialog:not([aria-hidden='true'])",
+    ".docs-dialog:not([aria-hidden='true'])",
+    "[role='dialog']:not([aria-hidden='true'])"
+  ];
+
   function isElementVisible(el) {
     if (!el || !el.isConnected) {
       return false;
@@ -29,35 +36,59 @@
     return rect.width > 0 || rect.height > 0;
   }
 
-  function findGridViewportRect() {
+  function hasBlockingModalOpen() {
+    for (const selector of MODAL_SELECTORS) {
+      const nodes = document.querySelectorAll(selector);
+      for (const node of nodes) {
+        if (!isElementVisible(node)) {
+          continue;
+        }
+        const rect = node.getBoundingClientRect();
+        // Ignore tiny ARIA tooltips/popovers; hide only for substantive modal dialogs
+        if (rect.width >= 200 && rect.height >= 120) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function findGridViewportRect(resolveGridViewportFromCandidates) {
     for (const selector of VIEWPORT_SELECTORS) {
       const el = document.querySelector(selector);
       if (!el) {
         continue;
       }
       const rect = el.getBoundingClientRect();
-      if (rect.width > 50 && rect.height > 50) {
-        // Trim standard Google Sheets top column-header (~24px) & left row-header (~46px)
-        // when falling back to the outer container, or use scrollable grid directly.
-        const canvas = el.querySelector("canvas");
-        if (canvas) {
-          const canvasRect = canvas.getBoundingClientRect();
-          if (canvasRect.width > 50 && canvasRect.height > 50) {
-            return {
-              left: Math.max(rect.left, canvasRect.left),
-              top: Math.max(rect.top, canvasRect.top),
-              width: Math.min(rect.right, canvasRect.right) - Math.max(rect.left, canvasRect.left),
-              height: Math.min(rect.bottom, canvasRect.bottom) - Math.max(rect.top, canvasRect.top)
-            };
-          }
-        }
-        return {
-          left: rect.left,
-          top: rect.top,
-          width: rect.width,
-          height: rect.height
-        };
+      if (rect.width <= 50 || rect.height <= 50) {
+        continue;
       }
+      const containerRect = {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height
+      };
+
+      // Union all visible grid canvases (supports Frozen Rows & Frozen Columns)
+      const canvases = el.querySelectorAll("canvas");
+      const canvasRects = [];
+      for (const canvas of canvases) {
+        if (!isElementVisible(canvas)) {
+          continue;
+        }
+        const cr = canvas.getBoundingClientRect();
+        canvasRects.push({
+          left: cr.left,
+          top: cr.top,
+          right: cr.right,
+          bottom: cr.bottom,
+          width: cr.width,
+          height: cr.height
+        });
+      }
+
+      return resolveGridViewportFromCandidates(containerRect, canvasRects);
     }
     return null;
   }
@@ -114,7 +145,7 @@
         this.mutationObserver = new MutationObserver(this.scheduleUpdate);
         this.mutationObserver.observe(target, {
           attributes: true,
-          attributeFilter: ["style", "class"],
+          attributeFilter: ["style", "class", "aria-hidden"],
           childList: true,
           subtree: true
         });
@@ -131,6 +162,11 @@
       document.addEventListener("mouseup", this.scheduleUpdate, { capture: true, passive: true });
       document.addEventListener("keyup", this.scheduleUpdate, { capture: true, passive: true });
       document.addEventListener("keydown", this.scheduleUpdate, { capture: true, passive: true });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", this.scheduleUpdate, { passive: true });
+        window.visualViewport.addEventListener("scroll", this.scheduleUpdate, { passive: true });
+      }
 
       this.scheduleUpdate();
     }
@@ -157,6 +193,11 @@
       document.removeEventListener("keyup", this.scheduleUpdate, { capture: true });
       document.removeEventListener("keydown", this.scheduleUpdate, { capture: true });
 
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener("resize", this.scheduleUpdate);
+        window.visualViewport.removeEventListener("scroll", this.scheduleUpdate);
+      }
+
       this.overlay.hide();
     }
 
@@ -174,7 +215,11 @@
       if (!this.running) {
         return;
       }
-      const viewportRect = findGridViewportRect();
+      if (hasBlockingModalOpen()) {
+        this.overlay.hide();
+        return;
+      }
+      const viewportRect = findGridViewportRect(this.geometry.resolveGridViewportFromCandidates);
       const selectionRect = findSelectionRect(this.geometry.mergeSelectionRects);
       const computed = this.geometry.computeCrosshairStrips(viewportRect, selectionRect);
       if (computed.visible && computed.strips) {

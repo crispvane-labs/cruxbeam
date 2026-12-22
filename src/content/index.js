@@ -99,6 +99,11 @@
       });
     }
 
+    window.addEventListener("pagehide", () => {
+      observer.stop();
+      overlay.destroy();
+    });
+
     document.documentElement.dataset.cruxbeamReady = "true";
   }
 

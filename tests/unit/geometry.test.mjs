@@ -13,7 +13,11 @@ function loadGeometryApi() {
   return host.__CRUXBEAM__.geometry;
 }
 
-const { computeCrosshairStrips, mergeSelectionRects } = loadGeometryApi();
+const {
+  computeCrosshairStrips,
+  mergeSelectionRects,
+  resolveGridViewportFromCandidates
+} = loadGeometryApi();
 
 test("computeCrosshairStrips creates 4 disjoint strips leaving active cell unobstructed", () => {
   const viewport = { left: 100, top: 100, width: 800, height: 600 };
@@ -88,4 +92,23 @@ test("mergeSelectionRects reconstructs exact bounding box from 4 Google Sheets e
     width: 100,
     height: 24
   });
+});
+
+test("resolveGridViewportFromCandidates unions 4 frozen-pane canvases clamped to container", () => {
+  const container = { left: 46, top: 120, width: 1000, height: 600 };
+  const frozenCanvases = [
+    { left: 46, top: 120, width: 200, height: 60 },    // top-left frozen corner
+    { left: 246, top: 120, width: 800, height: 60 },   // top frozen header row
+    { left: 46, top: 180, width: 200, height: 540 },   // left frozen column
+    { left: 246, top: 180, width: 800, height: 540 }   // main scrollable grid
+  ];
+
+  const resolved = resolveGridViewportFromCandidates(container, frozenCanvases);
+  assert.deepEqual(resolved, { left: 46, top: 120, width: 1000, height: 600 });
+});
+
+test("resolveGridViewportFromCandidates falls back safely to container when no canvases exist", () => {
+  const container = { left: 46, top: 120, width: 900, height: 500 };
+  assert.deepEqual(resolveGridViewportFromCandidates(container, []), container);
+  assert.equal(resolveGridViewportFromCandidates(null, []), null);
 });
