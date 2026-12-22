@@ -1,0 +1,22 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-22T23:18:00Z",
+    "component": {
+      "type": "application",
+      "name": "cruxbeam",
+      "version": "0.1.0",
+      "description": "Zero-dependency Manifest V3 browser extension for highlighting the active row and column in Google Sheets.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  },
+  "components": []
+}

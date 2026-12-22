@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cruxbeam</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup-root" aria-label="Cruxbeam Controls">
+    <header class="popup-header">
+      <h1 class="brand-title">Cruxbeam</h1>
+      <p class="brand-subtitle">Crosshair Highlighter for Google Sheets</p>
+    </header>
+
+    <section class="status-section" aria-live="polite">
+      <button id="toggle-btn" class="action-btn" type="button" aria-pressed="true">
+        ✓ Crosshair Enabled
+      </button>
+      <p id="status-note" class="status-note">
+        Foundation loaded. Shortcut: Alt+Shift+H
+      </p>
+    </section>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
