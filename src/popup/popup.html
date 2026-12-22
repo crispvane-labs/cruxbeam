@@ -9,46 +9,87 @@
 <body>
   <main class="popup-root" aria-label="Cruxbeam Controls">
     <header class="popup-header">
-      <h1 class="brand-title">Cruxbeam</h1>
-      <p class="brand-subtitle">Crosshair Highlighter for Google Sheets</p>
+      <div class="brand-block">
+        <h1 class="brand-title">Cruxbeam</h1>
+        <p class="brand-subtitle">Crosshair Highlighter for Google Sheets™</p>
+      </div>
+      <nav class="menu-bar" aria-label="Primary Menu" role="tablist">
+        <button id="nav-help" class="action-btn nav-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-help">
+          Help
+        </button>
+        <button id="nav-settings" class="action-btn nav-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-settings">
+          ✓ Settings
+        </button>
+      </nav>
     </header>
 
-    <section class="control-group" aria-label="Crosshair Power">
-      <button id="toggle-btn" class="action-btn" type="button" aria-pressed="true">
-        ✓ Crosshair Enabled
-      </button>
-    </section>
+    <section id="panel-settings" class="view-panel" role="tabpanel" aria-labelledby="nav-settings">
+      <div class="control-group" aria-label="Crosshair Power">
+        <button id="toggle-btn" class="action-btn" type="button" aria-pressed="true">
+          ✓ Crosshair Enabled
+        </button>
+      </div>
 
-    <section class="control-group" aria-label="Highlight Style">
-      <h2 class="section-label">Highlight Style</h2>
-      <div class="btn-stack">
-        <button id="style-light-blue" class="action-btn" type="button" data-style="light-blue" aria-pressed="true">
-          ✓ System Light Blue
+      <div class="control-group" aria-label="Highlight Style">
+        <h2 class="section-label">Highlight Style</h2>
+        <div class="btn-stack">
+          <button id="style-light-blue" class="action-btn" type="button" data-style="light-blue" aria-pressed="true">
+            ✓ System Light Blue
+          </button>
+          <button id="style-monochrome" class="action-btn" type="button" data-style="monochrome" aria-pressed="false">
+            High-Contrast Monochrome
+          </button>
+        </div>
+      </div>
+
+      <div class="control-group" aria-label="Switch Light/Dark modes">
+        <h2 class="section-label">Switch Light/Dark modes</h2>
+        <div class="btn-row">
+          <button id="mode-auto" class="action-btn" type="button" data-mode="auto" aria-pressed="true">
+            ✓ Auto mode
+          </button>
+          <button id="mode-light" class="action-btn" type="button" data-mode="light" aria-pressed="false">
+            Light mode
+          </button>
+          <button id="mode-dark" class="action-btn" type="button" data-mode="dark" aria-pressed="false">
+            Dark mode
+          </button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <button id="reset-btn" class="action-btn" type="button">
+          Reset to Defaults
         </button>
-        <button id="style-monochrome" class="action-btn" type="button" data-style="monochrome" aria-pressed="false">
-          High-Contrast Monochrome
-        </button>
+        <p id="status-note" class="status-note" aria-live="polite">
+          Shortcut: Alt+Shift+H
+        </p>
       </div>
     </section>
 
-    <section class="control-group" aria-label="Switch Light/Dark modes">
-      <h2 class="section-label">Switch Light/Dark modes</h2>
-      <div class="btn-row">
-        <button id="mode-auto" class="action-btn" type="button" data-mode="auto" aria-pressed="true">
-          ✓ Auto mode
-        </button>
-        <button id="mode-light" class="action-btn" type="button" data-mode="light" aria-pressed="false">
-          Light mode
-        </button>
-        <button id="mode-dark" class="action-btn" type="button" data-mode="dark" aria-pressed="false">
-          Dark mode
-        </button>
+    <section id="panel-help" class="view-panel" role="tabpanel" aria-labelledby="nav-help" hidden>
+      <div class="search-wrap">
+        <label for="help-search-input" class="section-label">Search Help</label>
+        <input
+          id="help-search-input"
+          class="search-input"
+          type="search"
+          placeholder="Search Help (AND, OR, NOT, &quot;phrase&quot;)"
+          autocomplete="off"
+          aria-label="Search Help"
+        >
       </div>
-    </section>
 
-    <p id="status-note" class="status-note">
-      Shortcut: Alt+Shift+H
-    </p>
+      <div id="help-list-view" class="btn-stack" aria-label="Help Topics"></div>
+
+      <article id="help-detail-view" class="help-detail" hidden aria-live="polite">
+        <button id="help-back-btn" class="action-btn back-btn" type="button">
+          Back to Help
+        </button>
+        <h2 id="help-detail-title" class="detail-title"></h2>
+        <div id="help-detail-body" class="detail-body"></div>
+      </article>
+    </section>
   </main>
   <script type="module" src="popup.js"></script>
 </body>

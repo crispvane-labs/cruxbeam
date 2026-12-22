@@ -23,7 +23,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  width: 320px;
+  width: 340px;
   background-color: var(--bg);
   color: var(--fg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -36,6 +36,14 @@ body {
   gap: 14px;
 }
 
+.popup-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
 .brand-title {
   margin: 0;
   font-size: 18px;
@@ -44,9 +52,27 @@ body {
 }
 
 .brand-subtitle {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   font-size: 12px;
   color: var(--fg);
+}
+
+.menu-bar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.view-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.view-panel[hidden],
+.help-detail[hidden],
+.btn-stack[hidden] {
+  display: none;
 }
 
 .control-group {
@@ -85,11 +111,71 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  text-align: center;
 }
 
-.action-btn:focus-visible {
+.action-btn:focus-visible,
+.search-input:focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
+}
+
+.search-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.search-input::placeholder {
+  color: var(--fg);
+  opacity: 0.75;
+}
+
+.help-topic-btn {
+  text-align: left;
+}
+
+.help-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg);
+}
+
+.detail-body p {
+  margin: 0;
+}
+
+.empty-state {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--fg);
 }
 
 .status-note {

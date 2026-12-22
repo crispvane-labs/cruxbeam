@@ -1,8 +1,24 @@
 import { MESSAGE_TYPES, loadSettings, resolveEffectiveTheme } from "../shared/storage.js";
+import { HELP_TOPICS, formatButtonLabel, searchHelpTopics } from "./help-search.js";
+
+const navHelp = document.getElementById("nav-help");
+const navSettings = document.getElementById("nav-settings");
+const panelHelp = document.getElementById("panel-help");
+const panelSettings = document.getElementById("panel-settings");
 
 const toggleBtn = document.getElementById("toggle-btn");
 const styleButtons = Array.from(document.querySelectorAll("[data-style]"));
 const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+const resetBtn = document.getElementById("reset-btn");
+const statusNote = document.getElementById("status-note");
+
+const helpSearchInput = document.getElementById("help-search-input");
+const helpListView = document.getElementById("help-list-view");
+const helpDetailView = document.getElementById("help-detail-view");
+const helpBackBtn = document.getElementById("help-back-btn");
+const helpDetailTitle = document.getElementById("help-detail-title");
+const helpDetailBody = document.getElementById("help-detail-body");
+
 const darkMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 const STYLE_LABELS = {
@@ -17,18 +33,36 @@ const MODE_LABELS = {
 };
 
 let currentSettings = null;
-
-function formatButtonLabel(label, isActive) {
-  const clean = label.replace(/^✓\s+/, "");
-  return isActive ? `✓ ${clean}` : clean;
-}
+let activeTab = "settings";
+let activeHelpTopicId = null;
 
 function applyPopupTheme(appearanceMode) {
   const effective = resolveEffectiveTheme(appearanceMode, darkMediaQuery.matches);
   document.documentElement.dataset.theme = effective;
 }
 
-function render(settings) {
+function renderTabs() {
+  const isHelp = activeTab === "help";
+
+  navHelp?.setAttribute("aria-selected", String(isHelp));
+  navSettings?.setAttribute("aria-selected", String(!isHelp));
+
+  if (navHelp) {
+    navHelp.textContent = formatButtonLabel("Help", isHelp);
+  }
+  if (navSettings) {
+    navSettings.textContent = formatButtonLabel("Settings", !isHelp);
+  }
+
+  if (panelHelp) {
+    panelHelp.hidden = !isHelp;
+  }
+  if (panelSettings) {
+    panelSettings.hidden = isHelp;
+  }
+}
+
+function renderSettings(settings) {
   currentSettings = settings;
   applyPopupTheme(settings.appearanceMode);
 
@@ -55,12 +89,60 @@ function render(settings) {
   }
 }
 
+function showHelpList(query = "") {
+  activeHelpTopicId = null;
+  if (helpDetailView) helpDetailView.hidden = true;
+  if (helpListView) {
+    helpListView.hidden = false;
+    helpListView.textContent = "";
+    const matches = searchHelpTopics(query, HELP_TOPICS);
+    if (matches.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = "No matching Help topics found.";
+      helpListView.appendChild(empty);
+      return;
+    }
+    for (const topic of matches) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "action-btn help-topic-btn";
+      btn.textContent = formatButtonLabel(topic.title, false);
+      btn.addEventListener("click", () => {
+        showHelpDetail(topic.id);
+      });
+      helpListView.appendChild(btn);
+    }
+  }
+}
+
+function showHelpDetail(topicId) {
+  const topic = HELP_TOPICS.find((t) => t.id === topicId);
+  if (!topic) {
+    showHelpList(helpSearchInput?.value || "");
+    return;
+  }
+  activeHelpTopicId = topic.id;
+  if (helpListView) helpListView.hidden = true;
+  if (helpDetailView) helpDetailView.hidden = false;
+  if (helpDetailTitle) helpDetailTitle.textContent = topic.title;
+  if (helpDetailBody) {
+    helpDetailBody.textContent = "";
+    for (const para of topic.body) {
+      const p = document.createElement("p");
+      p.textContent = para;
+      helpDetailBody.appendChild(p);
+    }
+  }
+  helpBackBtn?.focus();
+}
+
 function sendUpdate(payload) {
   chrome.runtime.sendMessage(
     { type: MESSAGE_TYPES.UPDATE_SETTINGS, payload },
     (response) => {
       if (response?.ok && response.settings) {
-        render(response.settings);
+        renderSettings(response.settings);
       }
     }
   );
@@ -68,12 +150,26 @@ function sendUpdate(payload) {
 
 async function init() {
   const settings = await loadSettings();
-  render(settings);
+  renderTabs();
+  renderSettings(settings);
+  showHelpList("");
+
+  navHelp?.addEventListener("click", () => {
+    activeTab = "help";
+    renderTabs();
+    showHelpList(helpSearchInput?.value || "");
+    helpSearchInput?.focus();
+  });
+
+  navSettings?.addEventListener("click", () => {
+    activeTab = "settings";
+    renderTabs();
+  });
 
   toggleBtn?.addEventListener("click", () => {
     chrome.runtime.sendMessage({ type: MESSAGE_TYPES.TOGGLE_ENABLED }, (response) => {
       if (response?.ok && response.settings) {
-        render(response.settings);
+        renderSettings(response.settings);
       }
     });
   });
@@ -89,6 +185,36 @@ async function init() {
       sendUpdate({ appearanceMode: btn.dataset.mode });
     });
   }
+
+  resetBtn?.addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: MESSAGE_TYPES.RESET_SETTINGS }, (response) => {
+      if (response?.ok && response.settings) {
+        renderSettings(response.settings);
+        resetBtn.textContent = formatButtonLabel("Reset to Defaults", true);
+        if (statusNote) {
+          statusNote.textContent = "Defaults restored. Shortcut: Alt+Shift+H";
+        }
+        setTimeout(() => {
+          resetBtn.textContent = formatButtonLabel("Reset to Defaults", false);
+        }, 1200);
+      }
+    });
+  });
+
+  helpSearchInput?.addEventListener("input", () => {
+    showHelpList(helpSearchInput.value);
+  });
+
+  helpBackBtn?.addEventListener("click", () => {
+    showHelpList(helpSearchInput?.value || "");
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && activeTab === "help" && activeHelpTopicId) {
+      event.preventDefault();
+      showHelpList(helpSearchInput?.value || "");
+    }
+  });
 
   darkMediaQuery.addEventListener("change", () => {
     if (currentSettings?.appearanceMode === "auto") {
