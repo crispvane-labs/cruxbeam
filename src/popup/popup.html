@@ -13,14 +13,42 @@
       <p class="brand-subtitle">Crosshair Highlighter for Google Sheets</p>
     </header>
 
-    <section class="status-section" aria-live="polite">
+    <section class="control-group" aria-label="Crosshair Power">
       <button id="toggle-btn" class="action-btn" type="button" aria-pressed="true">
         ✓ Crosshair Enabled
       </button>
-      <p id="status-note" class="status-note">
-        Foundation loaded. Shortcut: Alt+Shift+H
-      </p>
     </section>
+
+    <section class="control-group" aria-label="Highlight Style">
+      <h2 class="section-label">Highlight Style</h2>
+      <div class="btn-stack">
+        <button id="style-light-blue" class="action-btn" type="button" data-style="light-blue" aria-pressed="true">
+          ✓ System Light Blue
+        </button>
+        <button id="style-monochrome" class="action-btn" type="button" data-style="monochrome" aria-pressed="false">
+          High-Contrast Monochrome
+        </button>
+      </div>
+    </section>
+
+    <section class="control-group" aria-label="Switch Light/Dark modes">
+      <h2 class="section-label">Switch Light/Dark modes</h2>
+      <div class="btn-row">
+        <button id="mode-auto" class="action-btn" type="button" data-mode="auto" aria-pressed="true">
+          ✓ Auto mode
+        </button>
+        <button id="mode-light" class="action-btn" type="button" data-mode="light" aria-pressed="false">
+          Light mode
+        </button>
+        <button id="mode-dark" class="action-btn" type="button" data-mode="dark" aria-pressed="false">
+          Dark mode
+        </button>
+      </div>
+    </section>
+
+    <p id="status-note" class="status-note">
+      Shortcut: Alt+Shift+H
+    </p>
   </main>
   <script type="module" src="popup.js"></script>
 </body>

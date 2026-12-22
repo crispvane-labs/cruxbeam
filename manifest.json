@@ -35,6 +35,7 @@
       ],
       "js": [
         "src/content/geometry.js",
+        "src/content/theme.js",
         "src/content/overlay.js",
         "src/content/observer.js",
         "src/content/index.js"

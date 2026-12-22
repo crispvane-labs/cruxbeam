@@ -1,4 +1,5 @@
-:root {
+:root,
+:root[data-theme="light"] {
   --bg: #ffffff;
   --fg: #000000;
   --btn-bg: #000000;
@@ -6,14 +7,12 @@
   --border: #000000;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000000;
-    --fg: #ffffff;
-    --btn-bg: #ffffff;
-    --btn-fg: #000000;
-    --border: #ffffff;
-  }
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --fg: #ffffff;
+  --btn-bg: #ffffff;
+  --btn-fg: #000000;
+  --border: #ffffff;
 }
 
 * {
@@ -24,7 +23,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  width: 300px;
+  width: 320px;
   background-color: var(--bg);
   color: var(--fg);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -50,15 +49,40 @@ body {
   color: var(--fg);
 }
 
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
 .action-btn {
   width: 100%;
-  min-height: 36px;
-  padding: 8px 14px;
+  min-height: 34px;
+  padding: 7px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background-color: var(--btn-bg);
   color: var(--btn-fg);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -69,7 +93,7 @@ body {
 }
 
 .status-note {
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 12px;
   color: var(--fg);
 }
