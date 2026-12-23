@@ -1,9 +1,9 @@
 import {
-  DEFAULT_SETTINGS,
   MESSAGE_TYPES,
   loadSettings,
   resetSettings,
-  saveSettings
+  saveSettings,
+  toggleEnabled
 } from "./shared/storage.js";
 
 async function syncBadge(enabled) {
@@ -17,22 +17,38 @@ async function syncBadge(enabled) {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const existing = await loadSettings();
-  const saved = await saveSettings({ ...DEFAULT_SETTINGS, ...existing });
+  // Persists a complete, validated settings object while keeping existing preferences
+  const saved = await saveSettings({});
   await syncBadge(saved.enabled);
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  const settings = await loadSettings();
+  await syncBadge(settings.enabled);
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle-crosshair") {
     return;
   }
-  const current = await loadSettings();
-  const updated = await saveSettings({ enabled: !current.enabled });
+  const updated = await toggleEnabled();
   await syncBadge(updated.enabled);
 });
 
+/**
+ * Only Cruxbeam's own extension pages send messages. `sender.id` alone also matches our content
+ * script, which runs inside the docs.google.com renderer, so the sender URL is checked as well.
+ */
+function isTrustedSender(sender) {
+  return (
+    sender?.id === chrome.runtime.id &&
+    typeof sender.url === "string" &&
+    sender.url.startsWith(chrome.runtime.getURL(""))
+  );
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (!sender || sender.id !== chrome.runtime.id) {
+  if (!isTrustedSender(sender)) {
     return false;
   }
   if (!message || typeof message.type !== "string") {
@@ -53,8 +69,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         break;
       }
       case MESSAGE_TYPES.TOGGLE_ENABLED: {
-        const current = await loadSettings();
-        const settings = await saveSettings({ enabled: !current.enabled });
+        const settings = await toggleEnabled();
         await syncBadge(settings.enabled);
         sendResponse({ ok: true, settings });
         break;

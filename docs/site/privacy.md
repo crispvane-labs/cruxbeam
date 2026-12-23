@@ -15,7 +15,7 @@ effective_date: "2026-12-23"
 Cruxbeam — Crosshair Highlighter for Google Sheets™ operates 100% locally inside your web browser. It does **not** collect, read, store on external servers, sell, or transmit Personal Identifying Information (PII), spreadsheet contents, browsing history, analytics, advertising identifiers, or telemetry.
 
 ## 2. Local Preferences Only
-Your display settings (crosshair on/off toggle, System Light Blue vs. High-Contrast Monochrome highlight style, and Auto/Light/Dark appearance mode) are stored exclusively on your device in `chrome.storage.local`. Clearing extension data or uninstalling Cruxbeam removes these preferences completely.
+Your display settings (crosshair on/off toggle, highlight style, and Auto/Light/Dark appearance mode for the settings window) are stored exclusively on your device in `chrome.storage.local`. Clearing extension data or uninstalling Cruxbeam removes these preferences completely.
 
 ## 3. Australian Privacy Act (APP 1.7–1.9) & EU AI Act Transparency
 - **Automated Decision-Making (APP 1.7–1.9):** Cruxbeam does not collect personal information and does not use personal information in any computer program to make or substantially assist automated decisions affecting individual rights or interests.

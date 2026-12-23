@@ -13,24 +13,24 @@
         <h1 class="brand-title">Cruxbeam</h1>
         <p class="brand-subtitle">Crosshair Highlighter for Google Sheets™</p>
       </div>
-      <nav class="menu-bar" aria-label="Primary Menu" role="tablist">
-        <button id="nav-help" class="action-btn nav-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-help">
+      <div class="menu-bar" aria-label="Primary Menu" role="tablist">
+        <button id="nav-help" class="action-btn nav-btn" type="button" role="tab" tabindex="-1" aria-selected="false" aria-controls="panel-help">
           Help
         </button>
         <button id="nav-settings" class="action-btn nav-btn" type="button" role="tab" aria-selected="true" aria-controls="panel-settings">
           ✓ Settings
         </button>
-      </nav>
+      </div>
     </header>
 
     <section id="panel-settings" class="view-panel" role="tabpanel" aria-labelledby="nav-settings">
-      <div class="control-group" aria-label="Crosshair Power">
+      <div class="control-group" role="group" aria-label="Crosshair Power">
         <button id="toggle-btn" class="action-btn" type="button" aria-pressed="true">
           ✓ Crosshair Enabled
         </button>
       </div>
 
-      <div class="control-group" aria-label="Highlight Style">
+      <div class="control-group" role="group" aria-label="Highlight Style">
         <h2 class="section-label">Highlight Style</h2>
         <div class="btn-stack">
           <button id="style-light-blue" class="action-btn" type="button" data-style="light-blue" aria-pressed="true">
@@ -45,9 +45,9 @@
         </div>
       </div>
 
-      <div class="control-group" aria-label="Switch Light/Dark modes">
+      <div class="control-group" role="group" aria-label="Switch Light/Dark modes">
         <h2 class="section-label">Switch Light/Dark modes (Settings window)</h2>
-        <div class="btn-row">
+        <div class="btn-stack">
           <button id="mode-auto" class="action-btn" type="button" data-mode="auto" aria-pressed="true">
             ✓ Auto mode
           </button>
@@ -79,13 +79,14 @@
           type="search"
           placeholder="Search Help (AND, OR, NOT, &quot;phrase&quot;)"
           autocomplete="off"
-          aria-label="Search Help"
+          maxlength="200"
         >
       </div>
 
-      <div id="help-list-view" class="btn-stack" aria-label="Help Topics"></div>
+      <div id="help-list-view" class="btn-stack" role="group" aria-label="Help Topics"></div>
+      <p id="help-status" class="visually-hidden" role="status"></p>
 
-      <article id="help-detail-view" class="help-detail" hidden aria-live="polite">
+      <article id="help-detail-view" class="help-detail" hidden aria-labelledby="help-detail-title">
         <button id="help-back-btn" class="action-btn back-btn" type="button">
           Back to Help
         </button>

@@ -7,6 +7,8 @@
 
 ---
 
+> **Superseded in part (23 December 2026):** the `High-Contrast Monochrome` option and its link to Light/Dark/Auto mode were replaced by `Black Highlight / White Text` and `White Highlight / Black Text`. Light/Dark/Auto now affects the settings window only, and rendering uses `backdrop-filter`, not `mix-blend-mode`. See `docs/CONVERSATION_HISTORY.md` section 4. The text below is kept as a historical record.
+
 ## 1. Locked `/grill-me` Decisions (23 December 2026)
 
 | Decision | Locked Selection | Summary |

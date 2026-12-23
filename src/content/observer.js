@@ -9,13 +9,10 @@
     "#waffle-grid-container"
   ];
 
-  // Ordered from multi-cell selection box down to single active cell border edges
-  const SELECTION_SELECTOR_GROUPS = [
-    ".selection-border",
-    ".active-cell-border",
-    ".autofill-cover",
-    "[class*='active-cell-border']"
-  ];
+  // `.autofill-cover` is deliberately absent: it is the small drag handle at the corner of
+  // a selection, so using it as a fallback draws the crosshair around the wrong box.
+  const SELECTION_SELECTOR = ".selection-border";
+  const ACTIVE_CELL_SELECTORS = [".active-cell-border", "[class*='active-cell-border']"];
 
   // Google Sheets modal dialogs where the crosshair should stay hidden
   const MODAL_SELECTORS = [
@@ -54,15 +51,20 @@
   }
 
   function findGridViewportRect(resolveGridViewportFromCandidates) {
+    // Prefer a grid container that actually owns visible <canvas> tiles (handles live
+    // Google Sheets where <canvas> is a sibling of .grid-scrollable-wrapper), falling
+    // back to the first visible container when no canvas is mounted.
+    let fallbackContainer = null;
+
     for (const selector of VIEWPORT_SELECTORS) {
-      const el = document.querySelector(selector);
+      const el = Array.from(document.querySelectorAll(selector)).find((candidate) => {
+        const r = candidate.getBoundingClientRect();
+        return r.width > 50 && r.height > 50;
+      });
       if (!el) {
         continue;
       }
       const rect = el.getBoundingClientRect();
-      if (rect.width <= 50 || rect.height <= 50) {
-        continue;
-      }
       const containerRect = {
         left: rect.left,
         top: rect.top,
@@ -70,7 +72,6 @@
         height: rect.height
       };
 
-      // Union all visible grid canvases (supports Frozen Rows & Frozen Columns)
       const canvases = el.querySelectorAll("canvas");
       const canvasRects = [];
       for (const canvas of canvases) {
@@ -88,48 +89,123 @@
         });
       }
 
-      return resolveGridViewportFromCandidates(containerRect, canvasRects);
+      if (canvasRects.length > 0) {
+        // Trim explicit row/column header strips if the container spans headers + grid
+        let effectiveContainer = containerRect;
+        const colHeader = el.querySelectorAll(".column-headers-background")[0];
+        if (colHeader && isElementVisible(colHeader)) {
+          const ch = colHeader.getBoundingClientRect();
+          if (ch.bottom > effectiveContainer.top && ch.bottom < effectiveContainer.top + effectiveContainer.height) {
+            const delta = ch.bottom - effectiveContainer.top;
+            effectiveContainer = {
+              ...effectiveContainer,
+              top: ch.bottom,
+              height: effectiveContainer.height - delta
+            };
+          }
+        }
+        const rowHeader = el.querySelectorAll(".row-headers-background")[0];
+        if (rowHeader && isElementVisible(rowHeader)) {
+          const rh = rowHeader.getBoundingClientRect();
+          if (rh.right > effectiveContainer.left && rh.right < effectiveContainer.left + effectiveContainer.width) {
+            const delta = rh.right - effectiveContainer.left;
+            effectiveContainer = {
+              ...effectiveContainer,
+              left: rh.right,
+              width: effectiveContainer.width - delta
+            };
+          }
+        }
+        return resolveGridViewportFromCandidates(effectiveContainer, canvasRects);
+      }
+
+      if (!fallbackContainer) {
+        fallbackContainer = containerRect;
+      }
     }
-    return null;
+
+    return fallbackContainer ? resolveGridViewportFromCandidates(fallbackContainer, []) : null;
   }
 
-  function findSelectionRect(mergeSelectionRects) {
-    for (const selector of SELECTION_SELECTOR_GROUPS) {
-      const nodes = document.querySelectorAll(selector);
-      if (!nodes || nodes.length === 0) {
+  /**
+   * Resolves the box an element is actually clipped to by its overflow ancestors
+   * (each frozen/scrolling pane clips its own borders). Returns null when unclipped.
+   */
+  function findClipRect(el, intersectRects) {
+    let clip = null;
+    let skipStatic = window.getComputedStyle(el).position === "absolute";
+    for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+      const style = window.getComputedStyle(node);
+      // Absolutely positioned content is only clipped by its containing-block chain
+      if (skipStatic && style.position === "static" && (style.transform || "none") === "none") {
         continue;
       }
-      const rects = [];
-      for (const node of nodes) {
-        if (!isElementVisible(node)) {
-          continue;
-        }
-        const rect = node.getBoundingClientRect();
-        rects.push({
-          left: rect.left,
-          top: rect.top,
-          right: rect.right,
-          bottom: rect.bottom,
-          width: rect.width,
-          height: rect.height
-        });
+      if (/(hidden|clip|auto|scroll)/.test(`${style.overflowX} ${style.overflowY}`)) {
+        const r = node.getBoundingClientRect();
+        const box = { left: r.left, top: r.top, width: r.width, height: r.height };
+        clip = clip ? intersectRects(clip, box) || { left: 0, top: 0, width: 0, height: 0 } : box;
       }
-      const merged = mergeSelectionRects(rects);
-      if (merged && merged.width >= 4 && merged.height >= 4) {
-        return merged;
+      if (style.position === "fixed") {
+        break;
+      }
+      skipStatic = style.position === "absolute";
+    }
+    return clip;
+  }
+
+  /**
+   * Returns the visible (pane-clipped) box of every separate range drawn for `selector`.
+   */
+  function collectVisibleRanges(selector, geometry) {
+    const byParent = new Map();
+    for (const node of document.querySelectorAll(selector)) {
+      if (!isElementVisible(node)) {
+        continue;
+      }
+      const rect = node.getBoundingClientRect();
+      const entry = byParent.get(node.parentElement) || { node, rects: [] };
+      entry.rects.push({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+      byParent.set(node.parentElement, entry);
+    }
+    const ranges = [];
+    for (const { node, rects } of byParent.values()) {
+      const clip = findClipRect(node, geometry.intersectRects);
+      for (const range of geometry.groupTouchingRects(rects)) {
+        const visible = clip ? geometry.intersectRects(range, clip) : range;
+        if (visible && (visible.width > 0 || visible.height > 0)) {
+          ranges.push(visible);
+        }
       }
     }
-    return null;
+    return ranges;
+  }
+
+  function findSelectionRect(geometry) {
+    const usable = (rect) => (rect && rect.width >= 4 && rect.height >= 4 ? rect : null);
+    let active = null;
+    for (const selector of ACTIVE_CELL_SELECTORS) {
+      active = usable(geometry.mergeSelectionRects(collectVisibleRanges(selector, geometry)));
+      if (active) {
+        break;
+      }
+    }
+    return usable(geometry.pickActiveSelection(collectVisibleRanges(SELECTION_SELECTOR, geometry), active));
   }
 
   class SheetsObserver {
-    constructor({ overlay, geometry }) {
+    /**
+     * @param {{ overlay: object, geometry: object, beforeUpdate?: () => boolean }} deps
+     *   `beforeUpdate` runs once per frame; returning false skips the update.
+     */
+    constructor({ overlay, geometry, beforeUpdate = () => true }) {
       this.overlay = overlay;
       this.geometry = geometry;
+      this.beforeUpdate = beforeUpdate;
       this.running = false;
       this.rafId = null;
       this.mutationObserver = null;
       this.resizeObserver = null;
+      this.resizeTarget = null;
       this.scheduleUpdate = this.scheduleUpdate.bind(this);
     }
 
@@ -140,7 +216,9 @@
       }
       this.running = true;
 
-      const target = document.getElementById("waffle-grid-container") || document.body || document.documentElement;
+      // Observe the whole document, not just the grid: Sheets mounts dialogs outside the
+      // grid container and can replace the container itself after `document_idle`.
+      const target = document.documentElement;
       if (target) {
         this.mutationObserver = new MutationObserver(this.scheduleUpdate);
         this.mutationObserver.observe(target, {
@@ -149,11 +227,9 @@
           childList: true,
           subtree: true
         });
-
-        if (typeof ResizeObserver === "function") {
-          this.resizeObserver = new ResizeObserver(this.scheduleUpdate);
-          this.resizeObserver.observe(target);
-        }
+      }
+      if (typeof ResizeObserver === "function") {
+        this.resizeObserver = new ResizeObserver(this.scheduleUpdate);
       }
 
       window.addEventListener("resize", this.scheduleUpdate, { passive: true });
@@ -185,6 +261,7 @@
         this.resizeObserver.disconnect();
         this.resizeObserver = null;
       }
+      this.resizeTarget = null;
 
       window.removeEventListener("resize", this.scheduleUpdate);
       window.removeEventListener("scroll", this.scheduleUpdate, { capture: true });
@@ -211,16 +288,27 @@
       });
     }
 
-    updateNow() {
-      if (!this.running) {
+    trackGridResize() {
+      const grid = document.getElementById("waffle-grid-container") || document.body;
+      if (!this.resizeObserver || !grid || grid === this.resizeTarget) {
         return;
       }
+      this.resizeObserver.disconnect();
+      this.resizeObserver.observe(grid);
+      this.resizeTarget = grid;
+    }
+
+    updateNow() {
+      if (!this.running || this.beforeUpdate() === false) {
+        return;
+      }
+      this.trackGridResize();
       if (hasBlockingModalOpen()) {
         this.overlay.hide();
         return;
       }
       const viewportRect = findGridViewportRect(this.geometry.resolveGridViewportFromCandidates);
-      const selectionRect = findSelectionRect(this.geometry.mergeSelectionRects);
+      const selectionRect = findSelectionRect(this.geometry);
       const computed = this.geometry.computeCrosshairStrips(viewportRect, selectionRect);
       if (computed.visible && computed.strips) {
         this.overlay.render(computed.strips);

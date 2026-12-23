@@ -94,3 +94,35 @@ test("loadSettings, saveSettings, and resetSettings persist cleanly", async () =
   assert.deepEqual(reset, DEFAULT_SETTINGS);
   assert.deepEqual((await storage.get([STORAGE_KEY]))[STORAGE_KEY], DEFAULT_SETTINGS);
 });
+
+function createSlowStorage() {
+  const memory = createMemoryStorage();
+  const tick = () => new Promise((resolve) => setImmediate(resolve));
+  return {
+    get: async (keys) => { await tick(); return memory.get(keys); },
+    set: async (items) => { await tick(); return memory.set(items); }
+  };
+}
+
+test("concurrent updates to different settings are both kept", async () => {
+  const storage = createSlowStorage();
+  await Promise.all([
+    saveSettings({ highlightStyle: "white-bg-black-text" }, storage),
+    saveSettings({ appearanceMode: "dark" }, storage)
+  ]);
+  assert.deepEqual(await loadSettings(storage), { enabled: true, highlightStyle: "white-bg-black-text", appearanceMode: "dark" });
+});
+
+test("invalid fields in an update leave the stored preference alone", async () => {
+  const storage = createMemoryStorage();
+  const stored = { enabled: false, highlightStyle: "white-bg-black-text", appearanceMode: "dark" };
+  await saveSettings(stored, storage);
+  assert.deepEqual(await saveSettings({ enabled: "yes", highlightStyle: "bogus", appearanceMode: 7, extra: 1 }, storage), stored);
+  assert.deepEqual(await saveSettings(null, storage), stored);
+});
+
+test("a failed write does not block later writes", async () => {
+  const failing = { get: async () => ({}), set: async () => { throw new Error("quota"); } };
+  await assert.rejects(saveSettings({ enabled: false }, failing));
+  assert.equal((await saveSettings({ enabled: false }, createMemoryStorage())).enabled, false);
+});

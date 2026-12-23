@@ -1,5 +1,6 @@
 :root,
 :root[data-theme="light"] {
+  color-scheme: light;
   --bg: #ffffff;
   --fg: #000000;
   --btn-bg: #000000;
@@ -12,6 +13,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #000000;
   --fg: #ffffff;
   --btn-bg: #ffffff;
@@ -100,12 +102,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.btn-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
 }
 
 .action-btn {
@@ -198,4 +194,14 @@ body {
   margin: 0;
   font-size: 12px;
   color: var(--fg);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

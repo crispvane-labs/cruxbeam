@@ -5,7 +5,8 @@
 ## Key Capabilities
 - **Non-Destructive Visual Overlay:** Never modifies your spreadsheet's actual cell formatting, formulas, version history, or collaborators' screens.
 - **Default System Light Blue:** Soft light-blue row and column highlight that preserves existing cell text color.
-- **High-Contrast Monochrome Mode:** Switchable in Settings to black background with white text in Light Mode and white background with black text in Dark Mode, plus `Auto mode` following your OS appearance.
+- **High-Contrast Styles:** `Black Highlight / White Text` and `White Highlight / Black Text`, chosen in Settings and applied with visual filters that keep cell text visible.
+- **Settings Window Appearance:** `Auto mode`, `Light mode`, and `Dark mode` change the Cruxbeam window only, never the spreadsheet crosshair.
 - **Least-Privilege & Zero-PII:** Uses only `storage` and `https://docs.google.com/spreadsheets/*` host permissions; zero telemetry, zero remote scripts, zero accounts.
 
 ## Local Development & Automated Tests
@@ -13,6 +14,7 @@
 ```bash
 node --test tests/unit/*.test.mjs
 python3 scripts/build_store_zip.py --target cws
+python3 scripts/build_store_zip.py --target edge
 ```
 
 ## Public Documentation & Policies

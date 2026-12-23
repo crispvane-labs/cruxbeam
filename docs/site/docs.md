@@ -14,11 +14,12 @@ Cruxbeam — Crosshair Highlighter for Google Sheets™ draws a fast, non-destru
 
 ## Highlight Modes
 - **System Light Blue (Default):** Soft light-blue row and column bands that keep your existing cell text color unchanged.
-- **High-Contrast Monochrome:**
-  - **Light Mode:** Black background with white text along the highlighted row and column.
-  - **Dark Mode:** White background with black text along the highlighted row and column.
-  - **Auto Mode:** Automatically follows your operating system's Light/Dark appearance.
-  - *Visual note:* High-Contrast Monochrome uses real-time visual contrast compositing over the Google Sheets™ canvas without modifying spreadsheet data; cells with pre-existing custom background colors will invert visually while the crosshair passes over them.
+- **Black Highlight / White Text:** Black row and column bands with white text.
+- **White Highlight / Black Text:** White row and column bands with black text, outlined in black on a light sheet.
+- *Visual note:* The two high-contrast styles use visual filters over the Google Sheets™ canvas and never modify spreadsheet data. Cells that already have a custom fill or text color can appear in different or inverted colors while the crosshair passes over them.
+
+## Settings Window Appearance
+**Switch Light/Dark modes** (`Auto mode`, `Light mode`, `Dark mode`) changes the Cruxbeam settings window only. It does not change the crosshair.
 
 ## Keyboard Shortcut
 - Toggle crosshair on or off: `Alt+Shift+H` (customizable in your browser's extension keyboard shortcuts page).

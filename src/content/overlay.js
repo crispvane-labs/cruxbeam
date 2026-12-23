@@ -21,16 +21,30 @@
       this.visualStyle = { ...DEFAULT_VISUAL_STYLE };
     }
 
+    sanitizeCssValue(value, fallback) {
+      if (typeof value !== "string") {
+        return fallback;
+      }
+      const trimmed = value.trim();
+      if (!trimmed || /[;{}]|\b(?:url|expression)\s*\(|@import/i.test(trimmed)) {
+        return fallback;
+      }
+      return trimmed;
+    }
+
     buildCss(visualStyle) {
+      const bg = this.sanitizeCssValue(visualStyle.backgroundColor, DEFAULT_VISUAL_STYLE.backgroundColor);
+      const filter = this.sanitizeCssValue(visualStyle.backdropFilter, DEFAULT_VISUAL_STYLE.backdropFilter);
+      const shadow = this.sanitizeCssValue(visualStyle.boxShadow, DEFAULT_VISUAL_STYLE.boxShadow);
       return `
         .cb-strip {
           position: fixed;
           pointer-events: none;
           display: none;
-          background-color: ${visualStyle.backgroundColor};
-          -webkit-backdrop-filter: ${visualStyle.backdropFilter};
-          backdrop-filter: ${visualStyle.backdropFilter};
-          box-shadow: ${visualStyle.boxShadow};
+          background-color: ${bg};
+          -webkit-backdrop-filter: ${filter};
+          backdrop-filter: ${filter};
+          box-shadow: ${shadow};
           will-change: transform, width, height;
         }
       `;
@@ -82,11 +96,9 @@
         return;
       }
       this.visualStyle = { ...DEFAULT_VISUAL_STYLE, ...nextStyle };
-      if (this.styleEl) {
-        this.styleEl.textContent = this.buildCss(this.visualStyle);
-      }
-      if (this.host) {
-        this.host.dataset.style = this.visualStyle.highlightStyle;
+      const css = this.buildCss(this.visualStyle);
+      if (this.styleEl && this.styleEl.textContent !== css) {
+        this.styleEl.textContent = css;
       }
     }
 

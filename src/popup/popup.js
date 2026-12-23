@@ -1,4 +1,10 @@
-import { MESSAGE_TYPES, loadSettings, resolveEffectiveTheme } from "../shared/storage.js";
+import {
+  MESSAGE_TYPES,
+  STORAGE_KEY,
+  loadSettings,
+  resolveEffectiveTheme,
+  sanitizeSettings
+} from "../shared/storage.js";
 import { HELP_TOPICS, formatButtonLabel, searchHelpTopics } from "./help-search.js";
 
 const navHelp = document.getElementById("nav-help");
@@ -18,6 +24,7 @@ const helpDetailView = document.getElementById("help-detail-view");
 const helpBackBtn = document.getElementById("help-back-btn");
 const helpDetailTitle = document.getElementById("help-detail-title");
 const helpDetailBody = document.getElementById("help-detail-body");
+const helpStatus = document.getElementById("help-status");
 
 const darkMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -47,6 +54,9 @@ function renderTabs() {
 
   navHelp?.setAttribute("aria-selected", String(isHelp));
   navSettings?.setAttribute("aria-selected", String(!isHelp));
+  // Roving tabindex: Tab reaches the selected tab, arrow keys move between tabs
+  navHelp?.setAttribute("tabindex", isHelp ? "0" : "-1");
+  navSettings?.setAttribute("tabindex", isHelp ? "-1" : "0");
 
   if (navHelp) {
     navHelp.textContent = formatButtonLabel("Help", isHelp);
@@ -97,6 +107,11 @@ function showHelpList(query = "") {
     helpListView.hidden = false;
     helpListView.textContent = "";
     const matches = searchHelpTopics(query, HELP_TOPICS);
+    if (helpStatus) {
+      helpStatus.textContent = query.trim()
+        ? `${matches.length} Help ${matches.length === 1 ? "topic" : "topics"} found`
+        : "";
+    }
     if (matches.length === 0) {
       const empty = document.createElement("p");
       empty.className = "empty-state";
@@ -108,6 +123,7 @@ function showHelpList(query = "") {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "action-btn help-topic-btn";
+      btn.dataset.topic = topic.id;
       btn.textContent = formatButtonLabel(topic.title, false);
       btn.addEventListener("click", () => {
         showHelpDetail(topic.id);
@@ -138,42 +154,81 @@ function showHelpDetail(topicId) {
   helpBackBtn?.focus();
 }
 
-function sendUpdate(payload) {
-  chrome.runtime.sendMessage(
-    { type: MESSAGE_TYPES.UPDATE_SETTINGS, payload },
-    (response) => {
-      if (response?.ok && response.settings) {
-        renderSettings(response.settings);
-      }
+/** Returns from a Help topic to the list, keeping keyboard focus on the topic just read. */
+function closeHelpDetail() {
+  const topicId = activeHelpTopicId;
+  showHelpList(helpSearchInput?.value || "");
+  const origin = helpListView?.querySelector(`[data-topic="${topicId}"]`);
+  (origin || helpSearchInput)?.focus();
+}
+
+async function sendMessage(message) {
+  try {
+    const response = await chrome.runtime.sendMessage(message);
+    if (response?.ok && response.settings) {
+      renderSettings(response.settings);
+      return true;
     }
-  );
+  } catch {
+    // Reported to the user below
+  }
+  if (statusNote) {
+    statusNote.textContent = "Could not save that change. Please try again.";
+  }
+  return false;
+}
+
+function sendUpdate(payload) {
+  return sendMessage({ type: MESSAGE_TYPES.UPDATE_SETTINGS, payload });
+}
+
+function selectTab(tab) {
+  activeTab = tab;
+  renderTabs();
+  if (tab === "help") {
+    showHelpList(helpSearchInput?.value || "");
+  }
 }
 
 async function init() {
-  const settings = await loadSettings();
+  const settings = await loadSettings().catch(() => sanitizeSettings(null));
   renderTabs();
   renderSettings(settings);
   showHelpList("");
 
+  // Keeps the window in step with the keyboard shortcut while it is open
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === "local" && changes[STORAGE_KEY]) {
+      renderSettings(sanitizeSettings(changes[STORAGE_KEY].newValue));
+    }
+  });
+
   navHelp?.addEventListener("click", () => {
-    activeTab = "help";
-    renderTabs();
-    showHelpList(helpSearchInput?.value || "");
+    selectTab("help");
     helpSearchInput?.focus();
   });
 
-  navSettings?.addEventListener("click", () => {
-    activeTab = "settings";
-    renderTabs();
-  });
+  navSettings?.addEventListener("click", () => selectTab("settings"));
 
-  toggleBtn?.addEventListener("click", () => {
-    chrome.runtime.sendMessage({ type: MESSAGE_TYPES.TOGGLE_ENABLED }, (response) => {
-      if (response?.ok && response.settings) {
-        renderSettings(response.settings);
+  for (const tab of [navHelp, navSettings]) {
+    tab?.addEventListener("keydown", (event) => {
+      let target = null;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        target = tab === navHelp ? navSettings : navHelp;
+      } else if (event.key === "Home") {
+        target = navHelp;
+      } else if (event.key === "End") {
+        target = navSettings;
+      }
+      if (target) {
+        event.preventDefault();
+        selectTab(target === navHelp ? "help" : "settings");
+        target.focus();
       }
     });
-  });
+  }
+
+  toggleBtn?.addEventListener("click", () => sendMessage({ type: MESSAGE_TYPES.TOGGLE_ENABLED }));
 
   for (const btn of styleButtons) {
     btn.addEventListener("click", () => {
@@ -187,35 +242,31 @@ async function init() {
     });
   }
 
-  resetBtn?.addEventListener("click", () => {
-    chrome.runtime.sendMessage({ type: MESSAGE_TYPES.RESET_SETTINGS }, (response) => {
-      if (response?.ok && response.settings) {
-        renderSettings(response.settings);
-        resetBtn.classList.add("is-selected");
-        resetBtn.textContent = formatButtonLabel("Reset to Defaults", true);
-        if (statusNote) {
-          statusNote.textContent = "Defaults restored. Shortcut: Alt+Shift+H";
-        }
-        setTimeout(() => {
-          resetBtn.classList.remove("is-selected");
-          resetBtn.textContent = formatButtonLabel("Reset to Defaults", false);
-        }, 1200);
-      }
-    });
+  resetBtn?.addEventListener("click", async () => {
+    if (!(await sendMessage({ type: MESSAGE_TYPES.RESET_SETTINGS }))) {
+      return;
+    }
+    resetBtn.classList.add("is-selected");
+    resetBtn.textContent = formatButtonLabel("Reset to Defaults", true);
+    if (statusNote) {
+      statusNote.textContent = "Defaults restored. Shortcut: Alt+Shift+H";
+    }
+    setTimeout(() => {
+      resetBtn.classList.remove("is-selected");
+      resetBtn.textContent = formatButtonLabel("Reset to Defaults", false);
+    }, 1200);
   });
 
   helpSearchInput?.addEventListener("input", () => {
     showHelpList(helpSearchInput.value);
   });
 
-  helpBackBtn?.addEventListener("click", () => {
-    showHelpList(helpSearchInput?.value || "");
-  });
+  helpBackBtn?.addEventListener("click", closeHelpDetail);
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && activeTab === "help" && activeHelpTopicId) {
       event.preventDefault();
-      showHelpList(helpSearchInput?.value || "");
+      closeHelpDetail();
     }
   });
 

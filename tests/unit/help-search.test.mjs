@@ -51,3 +51,34 @@ test("searchHelpTopics supports Boolean AND, OR, NOT, exact phrases, and exclusi
 
   assert.deepEqual(searchHelpTopics("nonexistent-xyz-token-999"), []);
 });
+
+test("searchHelpTopics honours parentheses", () => {
+  const ids = (query) => searchHelpTopics(query).map((t) => t.id);
+  assert.deepEqual(ids("(vulnerability OR shortcut) AND bug"), ["report-a-concern"]);
+  assert.deepEqual(ids("bug AND (vulnerability OR shortcut)"), ["report-a-concern"]);
+  assert.deepEqual(ids("NOT (cruxbeam OR vulnerability)"), []);
+  const excluded = ids("-(privacy OR license)");
+  assert.equal(excluded.includes("privacy-and-security"), false);
+  assert.equal(excluded.includes("legal-and-licenses"), false);
+});
+
+test("searchHelpTopics tolerates half-typed and malformed queries", () => {
+  assert.deepEqual(searchHelpTopics('"zero third-party').map((t) => t.id), ["third-party-notices"]);
+  for (const query of ["(", ")", "NOT", "AND OR", '"', "-", "()", "((((", "NOT ("]) {
+    assert.equal(searchHelpTopics(query).length, HELP_TOPICS.length, query);
+  }
+  assert.doesNotThrow(() => searchHelpTopics("(".repeat(100000)));
+});
+
+test("searchHelpTopics treats Boolean operators (and, or, not) case-insensitively", () => {
+  const orLower = searchHelpTopics("vulnerability or trademark");
+  const orIds = orLower.map((t) => t.id);
+  assert.ok(orIds.includes("report-a-concern"));
+  assert.ok(orIds.includes("legal-and-licenses"));
+
+  const andLower = searchHelpTopics("black and shortcut");
+  assert.deepEqual(andLower.map((t) => t.id), ["features-and-usage"]);
+
+  const notLower = searchHelpTopics("cruxbeam not privacy");
+  assert.equal(notLower.some((t) => t.id === "privacy-and-security"), false);
+});

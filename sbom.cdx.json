@@ -7,7 +7,7 @@
     "component": {
       "type": "application",
       "name": "cruxbeam",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "description": "Zero-dependency Manifest V3 browser extension for highlighting the active row and column in Google Sheets.",
       "licenses": [
         {

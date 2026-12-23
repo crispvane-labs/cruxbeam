@@ -112,3 +112,17 @@ test("resolveGridViewportFromCandidates falls back safely to container when no c
   assert.deepEqual(resolveGridViewportFromCandidates(container, []), container);
   assert.equal(resolveGridViewportFromCandidates(null, []), null);
 });
+
+test("resolveGridViewportFromCandidates keeps frozen rows thinner than 20px (Sheets zoomed out)", () => {
+  const container = { left: 0, top: 0, width: 1000, height: 600 };
+  const canvases = [
+    { left: 0, top: 100, width: 1000, height: 16 },
+    { left: 0, top: 116, width: 1000, height: 484 }
+  ];
+  assert.deepEqual(resolveGridViewportFromCandidates(container, canvases), { left: 0, top: 100, width: 1000, height: 500 });
+});
+
+test("a lone tiny canvas is not mistaken for the grid", () => {
+  const container = { left: 0, top: 0, width: 1000, height: 600 };
+  assert.deepEqual(resolveGridViewportFromCandidates(container, [{ left: 5, top: 5, width: 10, height: 10 }]), container);
+});

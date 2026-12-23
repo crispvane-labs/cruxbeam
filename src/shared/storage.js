@@ -84,28 +84,58 @@ export async function loadSettings(storageArea = globalThis.chrome?.storage?.loc
   return sanitizeSettings(result?.[STORAGE_KEY]);
 }
 
-/**
- * Merges and persists partial settings into chrome.storage.local.
- * @param {Record<string, unknown>} partial
- * @param {{ get: (keys: string[]) => Promise<Record<string, unknown>>, set: (items: Record<string, unknown>) => Promise<void> }} storageArea
- */
-export async function saveSettings(partial, storageArea = globalThis.chrome?.storage?.local) {
-  const current = await loadSettings(storageArea);
-  const next = sanitizeSettings({ ...current, ...(partial && typeof partial === "object" ? partial : {}) });
-  if (storageArea && typeof storageArea.set === "function") {
-    await storageArea.set({ [STORAGE_KEY]: next });
-  }
-  return next;
+// Read-modify-write operations run one at a time. Without this, two quick updates both read
+// the old value and the second write silently discards the first. The queue holds no settings,
+// and Chrome keeps the service worker alive while an event is being handled.
+let writeQueue = Promise.resolve();
+
+function enqueueWrite(task) {
+  const run = writeQueue.then(task);
+  writeQueue = run.catch(() => {});
+  return run;
 }
 
 /**
- * Resets settings to safe defaults in chrome.storage.local.
- * @param {{ set: (items: Record<string, unknown>) => Promise<void> }} storageArea
+ * Applies `mutate(current)` to the stored settings atomically with respect to other writes.
+ * Fields with invalid values are ignored, so a malformed update cannot reset a valid preference.
+ * @param {(current: ReturnType<typeof sanitizeSettings>) => unknown} mutate
  */
-export async function resetSettings(storageArea = globalThis.chrome?.storage?.local) {
-  const next = { ...DEFAULT_SETTINGS };
-  if (storageArea && typeof storageArea.set === "function") {
-    await storageArea.set({ [STORAGE_KEY]: next });
-  }
-  return next;
+function updateSettings(mutate, storageArea) {
+  return enqueueWrite(async () => {
+    const next = await loadSettings(storageArea);
+    const changes = mutate({ ...next });
+    if (changes && typeof changes === "object") {
+      if (typeof changes.enabled === "boolean") {
+        next.enabled = changes.enabled;
+      }
+      if (VALID_HIGHLIGHT_STYLES.includes(changes.highlightStyle)) {
+        next.highlightStyle = changes.highlightStyle;
+      }
+      if (VALID_APPEARANCE_MODES.includes(changes.appearanceMode)) {
+        next.appearanceMode = changes.appearanceMode;
+      }
+    }
+    if (storageArea && typeof storageArea.set === "function") {
+      await storageArea.set({ [STORAGE_KEY]: next });
+    }
+    return next;
+  });
+}
+
+/**
+ * Merges and persists partial settings into chrome.storage.local.
+ * @param {Record<string, unknown>} partial
+ */
+export function saveSettings(partial, storageArea = globalThis.chrome?.storage?.local) {
+  return updateSettings(() => partial, storageArea);
+}
+
+/** Flips the crosshair on or off based on the stored value at write time. */
+export function toggleEnabled(storageArea = globalThis.chrome?.storage?.local) {
+  return updateSettings((current) => ({ enabled: !current.enabled }), storageArea);
+}
+
+/** Resets settings to safe defaults in chrome.storage.local. */
+export function resetSettings(storageArea = globalThis.chrome?.storage?.local) {
+  return updateSettings(() => DEFAULT_SETTINGS, storageArea);
 }

@@ -31,6 +31,19 @@
    - Light Mode: unselected = black bg / white text; selected = white bg / black text / black `✓ ` tick / black outline.
    - Dark Mode: unselected = white bg / black text; selected = black bg / white text / white `✓ ` tick / white outline.
 
-## 5. Verification Baseline
-- Automated unit tests (`node --test tests/unit/*.test.mjs`): `22 / 22` passed.
-- Strict zero-PII audit (`audit_project.py --strict`): `0 error(s), 0 warning(s)` across `github`, `cws`, `edge`, and `cross-ai-zip`.
+## 5. Phase 3 — 4-Way Cross-AI Adversarial Triage & Vanilla Rebuild (`v0.2.0`)
+- Synthesized verified fixes from independent source-only audits by **Claude Code**, **Grok Build**, and **GitHub Copilot**:
+  - **Overlay & Contrast:** Preserved faint grey text contrast in `White Highlight / Black Text` (`brightness(0.9167) contrast(1.2)`); clipped active-cell selection to its containing pane so cells scrolled beneath frozen rows never highlight frozen bands; resolved sibling-canvas frozen-pane viewports with header exclusion; prevented collaborator/Ctrl-click ranges from hijacking the local `+` crosshair; removed `.autofill-cover` fallback; observed full `document` to catch external dialogs & grid rebuilds; fixed dark-chrome-around-white-sheet detection; added bfcache `pageshow` restore, invalidated-context teardown, and CSS delimiter sanitization.
+  - **MV3 Security & Storage:** Restricted `chrome.runtime.onMessage` to trusted Cruxbeam extension pages (`chrome-extension://<id>/`), serialized concurrent `chrome.storage.local` writes, preserved existing preferences when partial updates contain invalid fields, restored `OFF` badge on browser startup, and hardened `scripts/build_store_zip.py` (deterministic ZIP timestamps + blocking `.env`/`.pem`/`.map`/symlinks/broken manifests/PNG metadata/PII).
+  - **Popup & WCAG 2.2 AA:** Full-width stacked mode buttons matching Highlight Style buttons, roving tabindex + Arrow/Home/End tablist keyboard navigation, Help detail focus restoration, live search-result announcements, case-insensitive Boolean operators (`and`/`or`/`not`) + parentheses + half-typed phrases, and `chrome.runtime.lastError` + live storage sync.
+  - **Documentation:** Updated `README.md`, `docs/site/*`, `docs/v0.1-user-guide-and-checklist.md`, and `sbom.cdx.json` to `v0.2.0`.
+
+## 6. Verification Baseline (`v0.2.0`)
+- Automated unit tests (`node --test tests/unit/*.test.mjs`): `69 / 69` passed.
+- Strict zero-PII audit (`audit_project.py --strict`): `0 error(s), 0 warning(s)` across `github`, `cws`, and `edge`.
+
+## 6. Independent Source Audit (23 December 2026)
+- An independent audit fixed defects in the overlay, settings storage, settings window, documentation, and store packager. It added regression tests for the service worker, content scripts, settings-window markup, and packager.
+- Automated unit tests after the audit: `67 / 67` passed. This replaces the `22 / 22` baseline in section 5.
+- The strict project audit script named in section 5 was not part of the audited source and was not re-run.
+- Live verification on a real Google Sheets™ document is still required before store submission.

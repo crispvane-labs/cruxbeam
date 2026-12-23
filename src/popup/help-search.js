@@ -4,7 +4,7 @@ export const HELP_TOPICS = Object.freeze([
     title: "About",
     keywords: "version cruxbeam crosshair google sheets extension non-affiliation",
     body: [
-      "Cruxbeam — Crosshair Highlighter for Google Sheets™ (v0.1.0).",
+      "Cruxbeam — Crosshair Highlighter for Google Sheets™ (v0.2.0).",
       "Cruxbeam renders a fast, non-destructive row-and-column '+' crosshair overlay in your browser without modifying spreadsheet cells, formulas, or version history.",
       "Independent product: not affiliated with, sponsored by, or endorsed by Google LLC or Alphabet Inc. Google Sheets™ is a trademark of Google LLC."
     ]
@@ -73,87 +73,102 @@ export function formatButtonLabel(label, isActive) {
   return isActive ? `✓ ${clean}` : clean;
 }
 
+const MAX_QUERY_LENGTH = 200;
+
 function tokenizeQuery(query) {
-  const tokens = [];
-  const pattern = /(-?"[^"]+"|\(|\)|\bAND\b|\bOR\b|\bNOT\b|[^\s()]+)/g;
-  let match;
-  while ((match = pattern.exec(query)) !== null) {
-    tokens.push(match[0]);
-  }
-  return tokens;
+  return query.match(/-?"[^"]*"|-(?=\()|\(|\)|[^\s()]+/g) || [];
 }
 
 /**
- * Evaluates Tockslip/Sheafmark-aligned Boolean search queries:
- * Supports AND (explicit or implicit), OR, NOT, -exclusion, and "exact phrase".
+ * Parses a query into a matcher function, or null when it holds no usable term.
+ * Precedence, tightest first: parentheses, NOT / -exclusion, AND (explicit or implicit), OR.
+ * Unbalanced parentheses and dangling operators are tolerated because the query is
+ * evaluated on every keystroke.
+ */
+function parseQuery(tokens) {
+  let pos = 0;
+
+  function isOp(token, op) {
+    return typeof token === "string" && token.toUpperCase() === op;
+  }
+
+  function parseOr() {
+    const branches = [parseAnd()];
+    while (isOp(tokens[pos], "OR")) {
+      pos += 1;
+      branches.push(parseAnd());
+    }
+    const active = branches.filter(Boolean);
+    return active.length ? (text) => active.some((matches) => matches(text)) : null;
+  }
+
+  function parseAnd() {
+    const clauses = [];
+    while (pos < tokens.length && !isOp(tokens[pos], "OR") && tokens[pos] !== ")") {
+      if (isOp(tokens[pos], "AND")) {
+        pos += 1;
+        continue;
+      }
+      const clause = parseUnary();
+      if (clause) {
+        clauses.push(clause);
+      }
+    }
+    return clauses.length ? (text) => clauses.every((matches) => matches(text)) : null;
+  }
+
+  function parseUnary() {
+    const token = tokens[pos];
+    if (token === undefined || isOp(token, "OR") || token === ")") {
+      return null;
+    }
+    pos += 1;
+    if (isOp(token, "NOT") || token === "-") {
+      const inner = parseUnary();
+      return inner ? (text) => !inner(text) : null;
+    }
+    if (token === "(") {
+      const inner = parseOr();
+      if (tokens[pos] === ")") {
+        pos += 1;
+      }
+      return inner;
+    }
+    const negated = token.startsWith("-") && token.length > 1;
+    // Quotes are stripped even when unclosed, so a half-typed phrase still matches
+    const term = token.slice(negated ? 1 : 0).replaceAll('"', "").trim().toLowerCase();
+    if (!term) {
+      return null;
+    }
+    return negated ? (text) => !text.includes(term) : (text) => text.includes(term);
+  }
+
+  let matcher = null;
+  while (pos < tokens.length) {
+    const next = parseOr();
+    if (next) {
+      const previous = matcher;
+      matcher = previous ? (text) => previous(text) && next(text) : next;
+    }
+    // Skip an unmatched closing parenthesis
+    pos += 1;
+  }
+  return matcher;
+}
+
+/**
+ * Evaluates Boolean search queries: AND (explicit or implicit), OR, NOT, -exclusion,
+ * "exact phrase" and parentheses.
  * @param {string} query
  * @param {readonly Array<{id:string, title:string, keywords:string, body:string[]}>} topics
  */
 export function searchHelpTopics(query, topics = HELP_TOPICS) {
-  const trimmed = typeof query === "string" ? query.trim() : "";
-  if (!trimmed) {
+  const text = typeof query === "string" ? query.slice(0, MAX_QUERY_LENGTH) : "";
+  const matcher = parseQuery(tokenizeQuery(text));
+  if (!matcher) {
     return [...topics];
   }
-
-  const tokens = tokenizeQuery(trimmed);
-  if (tokens.length === 0) {
-    return [...topics];
-  }
-
-  // Split into OR-separated groups of AND-combined clauses
-  const orGroups = [[]];
-  let negateNext = false;
-
-  for (const rawToken of tokens) {
-    if (rawToken === "(" || rawToken === ")") {
-      continue;
-    }
-    if (rawToken === "OR") {
-      if (orGroups[orGroups.length - 1].length > 0) {
-        orGroups.push([]);
-      }
-      negateNext = false;
-      continue;
-    }
-    if (rawToken === "AND") {
-      continue;
-    }
-    if (rawToken === "NOT") {
-      negateNext = true;
-      continue;
-    }
-
-    let negated = negateNext;
-    negateNext = false;
-    let term = rawToken;
-
-    if (term.startsWith("-") && term.length > 1) {
-      negated = !negated;
-      term = term.slice(1);
-    }
-    if (term.startsWith('"') && term.endsWith('"') && term.length >= 2) {
-      term = term.slice(1, -1);
-    }
-    const normalized = term.trim().toLowerCase();
-    if (!normalized) {
-      continue;
-    }
-
-    orGroups[orGroups.length - 1].push({ term: normalized, negated });
-  }
-
-  const activeGroups = orGroups.filter((g) => g.length > 0);
-  if (activeGroups.length === 0) {
-    return [...topics];
-  }
-
-  return topics.filter((topic) => {
-    const haystack = `${topic.title} ${topic.keywords} ${topic.body.join(" ")}`.toLowerCase();
-    return activeGroups.some((clauses) =>
-      clauses.every((clause) => {
-        const present = haystack.includes(clause.term);
-        return clause.negated ? !present : present;
-      })
-    );
-  });
+  return topics.filter((topic) =>
+    matcher(`${topic.title} ${topic.keywords} ${topic.body.join(" ")}`.toLowerCase())
+  );
 }

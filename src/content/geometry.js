@@ -83,6 +83,75 @@
   }
 
   /**
+   * Intersects two rects. Returns null when they do not overlap.
+   */
+  function intersectRects(a, b) {
+    if (!a || !b) {
+      return null;
+    }
+    const left = Math.max(a.left, b.left);
+    const top = Math.max(a.top, b.top);
+    const right = Math.min(a.left + a.width, b.left + b.width);
+    const bottom = Math.min(a.top + a.height, b.top + b.height);
+    if (right < left || bottom < top) {
+      return null;
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  /**
+   * Splits border rects into clusters of touching/overlapping rects and returns the
+   * bounding box of each cluster, so separate (Ctrl/Cmd-click) ranges stay separate.
+   */
+  function groupTouchingRects(rects, tolerance = 2) {
+    let groups = [];
+    for (const rect of Array.isArray(rects) ? rects : []) {
+      let current = mergeSelectionRects([rect]) || (rect && (rect.width > 0 || rect.height > 0) ? rect : null);
+      if (!current) {
+        continue;
+      }
+      let merged = true;
+      while (merged) {
+        merged = false;
+        const rest = [];
+        for (const group of groups) {
+          const touches =
+            group.left <= current.left + current.width + tolerance &&
+            current.left <= group.left + group.width + tolerance &&
+            group.top <= current.top + current.height + tolerance &&
+            current.top <= group.top + group.height + tolerance;
+          const union = touches ? mergeSelectionRects([group, current]) : null;
+          if (union) {
+            current = union;
+            merged = true;
+          } else {
+            rest.push(group);
+          }
+        }
+        groups = rest;
+      }
+      groups.push(current);
+    }
+    return groups;
+  }
+
+  /**
+   * Picks the selection the crosshair should frame: the range that contains the active
+   * cell, else the active cell itself, else (no active cell known) the whole selection.
+   */
+  function pickActiveSelection(selectionRects, activeRect) {
+    if (!activeRect) {
+      return mergeSelectionRects(selectionRects);
+    }
+    const cx = activeRect.left + activeRect.width / 2;
+    const cy = activeRect.top + activeRect.height / 2;
+    const match = groupTouchingRects(selectionRects).find(
+      (g) => cx >= g.left && cx <= g.left + g.width && cy >= g.top && cy <= g.top + g.height
+    );
+    return match ? mergeSelectionRects([match, activeRect]) : activeRect;
+  }
+
+  /**
    * Computes 4 disjoint crosshair strips (top, bottom, left, right) clipped strictly
    * inside `viewportRect`, leaving `selectionRect` completely unobstructed.
    * @param {{left:number, top:number, width:number, height:number}} viewportRect
@@ -168,9 +237,9 @@
       return null;
     }
 
-    const validCanvases = Array.isArray(canvasRects)
-      ? canvasRects.filter((r) => isFinitePositiveRect(r) && r.width >= 20 && r.height >= 20)
-      : [];
+    // Do not filter by per-canvas size: a frozen row or column is legitimately thinner
+    // than 20px when Sheets is zoomed out or the row/column has been shrunk.
+    const validCanvases = Array.isArray(canvasRects) ? canvasRects.filter(isFinitePositiveRect) : [];
 
     if (validCanvases.length === 0) {
       return {
@@ -182,7 +251,8 @@
     }
 
     const union = mergeSelectionRects(validCanvases);
-    if (!union) {
+    // Ignore stray helper canvases that cannot be the grid on their own
+    if (!union || union.width < 20 || union.height < 20) {
       return {
         left: containerRect.left,
         top: containerRect.top,
@@ -218,6 +288,9 @@
 
   const api = {
     mergeSelectionRects,
+    intersectRects,
+    groupTouchingRects,
+    pickActiveSelection,
     computeCrosshairStrips,
     resolveGridViewportFromCandidates
   };
