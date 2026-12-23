@@ -24,7 +24,7 @@ class FakeElement {
   focus() {}
 }
 
-async function openPopup({ respond, read = async () => ({ [KEY]: BASE }) }) {
+async function openPopup({ respond, read = async () => ({ [KEY]: BASE }), commands = [], onCreateTab, onOpenFirefoxShortcuts }) {
   const elements = {};
   const styleButton = Object.assign(new FakeElement(), { dataset: { style: "white-bg-black-text" } });
   let onChanged = () => {};
@@ -39,8 +39,13 @@ async function openPopup({ respond, read = async () => ({ [KEY]: BASE }) }) {
   const change = (newValue) => onChanged({ [KEY]: { newValue } }, "local");
   globalThis.chrome = {
     runtime: { sendMessage: (message) => respond(message, change) },
+    commands: { getAll: async () => commands },
+    tabs: onCreateTab ? { create: onCreateTab } : undefined,
     storage: { local: { get: () => read(change) }, onChanged: { addListener: (fn) => { onChanged = fn; } } }
   };
+  globalThis.browser = onOpenFirefoxShortcuts
+    ? { commands: { getAll: async () => commands, openShortcutSettings: onOpenFirefoxShortcuts } }
+    : undefined;
   loads += 1;
   await import(`../../src/popup/popup.js?load=${loads}`);
   await settle();
@@ -56,7 +61,27 @@ test("a save error is cleared by the next successful change", async () => {
   ok = true;
   await styleButton.handlers.click();
   await settle();
-  assert.equal(elements["status-note"].textContent, "Shortcut: Alt+Shift+C");
+  assert.equal(elements["status-note"].textContent, "Shortcuts: Unassigned");
+});
+
+test("Shortcut Mapping opens Chrome shortcuts page and uses Firefox openShortcutSettings when present", async () => {
+  let openedUrl = null;
+  const chromePopup = await openPopup({
+    respond: async () => ({ ok: true, settings: BASE }),
+    onCreateTab: async ({ url }) => { openedUrl = url; }
+  });
+  await chromePopup.elements["shortcut-mapping-btn"].handlers.click();
+  await settle();
+  assert.equal(openedUrl, "chrome://extensions/shortcuts");
+
+  let firefoxOpened = false;
+  const ffPopup = await openPopup({
+    respond: async () => ({ ok: true, settings: BASE }),
+    onOpenFirefoxShortcuts: async () => { firefoxOpened = true; }
+  });
+  await ffPopup.elements["shortcut-mapping-btn"].handlers.click();
+  await settle();
+  assert.equal(firefoxOpened, true);
 });
 
 test("a late reply does not overwrite a newer change from the keyboard shortcut", async () => {

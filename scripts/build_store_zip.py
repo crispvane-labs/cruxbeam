@@ -37,6 +37,9 @@ ALLOWED_MANIFEST_KEYS = {
     "manifest_version", "name", "short_name", "version", "description", "permissions",
     "icons", "action", "background", "content_scripts", "commands", "content_security_policy",
 }
+FIREFOX_GECKO_ID = "{d8c4a19e-7b2f-4e65-9a38-5c1f6e2d8b40}"
+FIREFOX_MIN_VERSION = "142.0"
+FIREFOX_NAME = "Cruxbeam — Google Sheets™ Crosshair"
 ALLOWED_CONTENT_SCRIPT_KEYS = {"matches", "js", "css", "run_at"}
 REQUIRED_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'self'"
 PNG_CHUNKS = {b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND"}
@@ -186,7 +189,28 @@ def is_valid_version(version: object) -> bool:
     return 1 <= len(parts) <= 4 and all(re.fullmatch(r"0|[1-9]\d{0,4}", p) and int(p) <= 65535 for p in parts)
 
 
-def check_manifest(manifest: dict, contents: dict[str, bytes]) -> None:
+def adapt_manifest_for_firefox(manifest: dict) -> dict:
+    ff = json.loads(json.dumps(manifest))
+    ff["name"] = FIREFOX_NAME
+    bg = ff.get("background")
+    if isinstance(bg, dict) and isinstance(bg.get("service_worker"), str):
+        new_bg: dict = {"scripts": [bg["service_worker"]]}
+        if "type" in bg:
+            new_bg["type"] = bg["type"]
+        ff["background"] = new_bg
+    ff["browser_specific_settings"] = {
+        "gecko": {
+            "id": FIREFOX_GECKO_ID,
+            "strict_min_version": FIREFOX_MIN_VERSION,
+            "data_collection_permissions": {
+                "required": ["none"]
+            },
+        }
+    }
+    return ff
+
+
+def check_manifest(manifest: dict, contents: dict[str, bytes], target: str = "cws") -> None:
     def require(condition: bool, message: str) -> None:
         if not condition:
             raise PackagingError(f"manifest.json: {message}")
@@ -196,14 +220,18 @@ def check_manifest(manifest: dict, contents: dict[str, bytes]) -> None:
     name = manifest.get("name")
     description = manifest.get("description")
     version = manifest.get("version")
-    require(isinstance(name, str) and 0 < len(name) <= 75, "name must be 1-75 characters")
+    max_name_len = 45 if target == "firefox" else 75
+    require(isinstance(name, str) and 0 < len(name) <= max_name_len, f"name must be 1-{max_name_len} characters")
     require(isinstance(description, str) and 0 < len(description) <= 132, "description must be 1-132 characters")
     require(is_valid_version(version), "version must be one to four dot-separated integers up to 65535")
     require("host_permissions" not in manifest, "host_permissions must be omitted")
     require(manifest.get("permissions") == ["storage"], 'unapproved permission (must be exactly ["storage"])')
 
+    allowed_keys = set(ALLOWED_MANIFEST_KEYS)
+    if target == "firefox":
+        allowed_keys.add("browser_specific_settings")
     for key in manifest:
-        require(key in ALLOWED_MANIFEST_KEYS, f"unapproved key: {key}")
+        require(key in allowed_keys, f"unapproved key: {key}")
 
     scripts = manifest.get("content_scripts")
     require(isinstance(scripts, list) and len(scripts) == 1, "exactly one content script is required")
@@ -225,12 +253,34 @@ def check_manifest(manifest: dict, contents: dict[str, bytes]) -> None:
 
     background = manifest.get("background")
     action = manifest.get("action")
-    require(isinstance(background, dict) and isinstance(background.get("service_worker"), str),
-            "background service worker is required")
     require(isinstance(action, dict) and isinstance(action.get("default_popup"), str),
             "action popup is required")
 
-    references = [background["service_worker"], action["default_popup"]]
+    references: list[str] = [action["default_popup"]]
+    if target == "firefox":
+        require(
+            isinstance(background, dict)
+            and isinstance(background.get("scripts"), list)
+            and len(background["scripts"]) > 0
+            and all(isinstance(s, str) for s in background["scripts"])
+            and "service_worker" not in background,
+            "firefox background scripts list is required without service_worker",
+        )
+        bss = manifest.get("browser_specific_settings")
+        gecko = bss.get("gecko") if isinstance(bss, dict) else None
+        require(
+            isinstance(gecko, dict)
+            and gecko.get("id") == FIREFOX_GECKO_ID
+            and gecko.get("strict_min_version") == FIREFOX_MIN_VERSION
+            and gecko.get("data_collection_permissions") == {"required": ["none"]},
+            "firefox browser_specific_settings.gecko metadata is invalid",
+        )
+        references.extend(background["scripts"])
+    else:
+        require(isinstance(background, dict) and isinstance(background.get("service_worker"), str),
+                "background service worker is required")
+        references.append(background["service_worker"])
+
     references += [path for s in scripts for path in s.get("js", []) + s.get("css", [])]
     for reference in references:
         require(reference in contents, f"referenced file is missing: {reference}")
@@ -257,7 +307,7 @@ def build_archive(contents: dict[str, bytes]) -> bytes:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build Cruxbeam MV3 store package.")
-    parser.add_argument("--target", choices=("cws", "edge"), default="cws")
+    parser.add_argument("--target", choices=("cws", "edge", "firefox"), default="cws")
     args = parser.parse_args()
 
     dist_dir = ROOT / "dist"
@@ -273,13 +323,16 @@ def main() -> int:
         out_zip.unlink(missing_ok=True)
 
         contents = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in iter_files(ROOT)}
+        if args.target == "firefox":
+            ff_manifest = adapt_manifest_for_firefox(json.loads(contents["manifest.json"]))
+            contents["manifest.json"] = (json.dumps(ff_manifest, indent=2) + "\n").encode("utf-8")
         for name, data in contents.items():
             if name.endswith(".png"):
                 check_png(name, data)
             else:
                 check_text(name, data)
                 check_references(name, data, contents)
-        check_manifest(json.loads(contents["manifest.json"]), contents)
+        check_manifest(json.loads(contents["manifest.json"]), contents, target=args.target)
         archive = build_archive(contents)
     except (PackagingError, OSError, AttributeError, KeyError, TypeError, ValueError, struct.error) as error:
         print(f"Packaging failed: {error}", file=sys.stderr)

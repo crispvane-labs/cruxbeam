@@ -31,12 +31,23 @@ chrome.runtime.onStartup.addListener(async () => {
   await syncBadge(settings.enabled);
 });
 
+const COMMAND_STYLE_MAP = Object.freeze({
+  "style-light-blue": "light-blue",
+  "style-black-white": "black-bg-white-text",
+  "style-white-black": "white-bg-black-text"
+});
+
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== "toggle-crosshair") {
+  if (command === "toggle-crosshair") {
+    const updated = await toggleEnabled();
+    await syncBadge(updated.enabled);
     return;
   }
-  const updated = await toggleEnabled();
-  await syncBadge(updated.enabled);
+  const style = COMMAND_STYLE_MAP[command];
+  if (style) {
+    const updated = await saveSettings({ highlightStyle: style });
+    await syncBadge(updated.enabled);
+  }
 });
 
 /**

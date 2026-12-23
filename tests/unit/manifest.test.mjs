@@ -18,6 +18,9 @@ test("manifest.json satisfies MV3, CWS, and Edge Add-ons baseline rules", () => 
     manifest.content_security_policy?.extension_pages,
     "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'self'"
   );
+  for (const [cmdName, cmdDef] of Object.entries(manifest.commands || {})) {
+    assert.equal("suggested_key" in cmdDef, false, `Command ${cmdName} must be unassigned by default`);
+  }
 });
 
 test("store legal files required by the packager exist at the extension root", () => {

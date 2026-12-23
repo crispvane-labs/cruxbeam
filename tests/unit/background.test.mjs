@@ -57,6 +57,16 @@ test("two rapid shortcut presses cancel out instead of losing one", async () => 
   assert.equal(store[KEY].enabled, true);
 });
 
+test("style shortcut commands update highlightStyle", async () => {
+  store = {};
+  await listeners.command("style-black-white");
+  assert.equal(store[KEY].highlightStyle, "black-bg-white-text");
+  await listeners.command("style-white-black");
+  assert.equal(store[KEY].highlightStyle, "white-bg-black-text");
+  await listeners.command("style-light-blue");
+  assert.equal(store[KEY].highlightStyle, "light-blue");
+});
+
 test("browser start-up restores the OFF badge from storage", async () => {
   store = { [KEY]: { enabled: false, highlightStyle: "light-blue", appearanceMode: "auto" } };
   badge = null;

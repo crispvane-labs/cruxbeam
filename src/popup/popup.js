@@ -15,6 +15,7 @@ const panelSettings = document.getElementById("panel-settings");
 const toggleBtn = document.getElementById("toggle-btn");
 const styleButtons = Array.from(document.querySelectorAll("[data-style]"));
 const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+const shortcutMappingBtn = document.getElementById("shortcut-mapping-btn");
 const resetBtn = document.getElementById("reset-btn");
 const statusNote = document.getElementById("status-note");
 
@@ -40,7 +41,67 @@ const MODE_LABELS = {
   dark: "Dark mode"
 };
 
-const SHORTCUT_NOTE = "Shortcut: Alt+Shift+C";
+const DEFAULT_SHORTCUT_NOTE = "Shortcuts: Unassigned";
+let shortcutNote = DEFAULT_SHORTCUT_NOTE;
+
+async function refreshShortcutSummary() {
+  const api = globalThis.browser?.commands ?? globalThis.chrome?.commands;
+  if (!api || typeof api.getAll !== "function") {
+    shortcutNote = DEFAULT_SHORTCUT_NOTE;
+    if (statusNote) {
+      statusNote.textContent = shortcutNote;
+    }
+    return;
+  }
+  try {
+    const commands = await api.getAll();
+    const assigned = Array.isArray(commands)
+      ? commands
+          .filter((cmd) => cmd && typeof cmd.shortcut === "string" && cmd.shortcut.trim() !== "")
+          .map((cmd) => cmd.shortcut.trim())
+      : [];
+    shortcutNote = assigned.length > 0
+      ? `Shortcuts: ${assigned.join(", ")}`
+      : DEFAULT_SHORTCUT_NOTE;
+  } catch {
+    shortcutNote = DEFAULT_SHORTCUT_NOTE;
+  }
+  if (statusNote) {
+    statusNote.textContent = shortcutNote;
+  }
+}
+
+async function openShortcutMapping() {
+  if (shortcutMappingBtn) {
+    shortcutMappingBtn.classList.add("is-selected");
+    shortcutMappingBtn.textContent = formatButtonLabel("Shortcut Mapping", true);
+    setTimeout(() => {
+      shortcutMappingBtn.classList.remove("is-selected");
+      shortcutMappingBtn.textContent = formatButtonLabel("Shortcut Mapping", false);
+    }, 1200);
+  }
+
+  try {
+    if (typeof globalThis.browser?.commands?.openShortcutSettings === "function") {
+      await globalThis.browser.commands.openShortcutSettings();
+      return;
+    }
+    const isFirefox = typeof navigator === "object" && /Firefox/i.test(navigator.userAgent || "");
+    if (!isFirefox && typeof globalThis.chrome?.tabs?.create === "function") {
+      await globalThis.chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+      return;
+    }
+  } catch {
+    // Fall through to manual guidance below
+  }
+
+  if (statusNote) {
+    const isFirefox = typeof navigator === "object" && /Firefox/i.test(navigator.userAgent || "");
+    statusNote.textContent = isFirefox
+      ? "Open about:addons → ⚙ → Manage Extension Shortcuts"
+      : "Open chrome://extensions/shortcuts to assign keys";
+  }
+}
 
 let currentSettings = null;
 let settingsVersion = 0;
@@ -175,7 +236,7 @@ async function sendMessage(message) {
         renderSettings(response.settings);
       }
       if (statusNote) {
-        statusNote.textContent = SHORTCUT_NOTE;
+        statusNote.textContent = shortcutNote;
       }
       return true;
     }
@@ -220,6 +281,7 @@ async function init() {
   if (version === settingsVersion) {
     renderSettings(settings);
   }
+  await refreshShortcutSummary();
   showHelpList("");
 
   navHelp?.addEventListener("click", () => {
@@ -261,6 +323,10 @@ async function init() {
     });
   }
 
+  shortcutMappingBtn?.addEventListener("click", () => {
+    openShortcutMapping();
+  });
+
   resetBtn?.addEventListener("click", async () => {
     if (!(await sendMessage({ type: MESSAGE_TYPES.RESET_SETTINGS }))) {
       return;
@@ -268,7 +334,7 @@ async function init() {
     resetBtn.classList.add("is-selected");
     resetBtn.textContent = formatButtonLabel("Reset to Defaults", true);
     if (statusNote) {
-      statusNote.textContent = `Defaults restored. ${SHORTCUT_NOTE}`;
+      statusNote.textContent = `Defaults restored. ${shortcutNote}`;
     }
     setTimeout(() => {
       resetBtn.classList.remove("is-selected");

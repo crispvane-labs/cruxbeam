@@ -49,12 +49,38 @@ function makePngChunk(type, payload) {
   return Buffer.concat([header, payload, crcBuf]);
 }
 
-test("packager builds a root-manifest ZIP for both stores", (t) => {
-  for (const target of ["cws", "edge"]) {
+test("packager builds a root-manifest ZIP for Chrome, Edge, and Firefox", (t) => {
+  for (const target of ["cws", "edge", "firefox"]) {
     const result = build(t, undefined, target);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.zip.subarray(30, 43).toString(), "manifest.json");
   }
+});
+
+test("firefox target adapts manifest for Gecko MV3 with zero-data declaration", (t) => {
+  const result = build(t, undefined, "firefox");
+  assert.equal(result.status, 0, result.stderr);
+  const tmpZip = path.join(os.tmpdir(), `cruxbeam-ff-test-${process.pid}.zip`);
+  t.after(() => fs.rmSync(tmpZip, { force: true }));
+  fs.writeFileSync(tmpZip, result.zip);
+  const out = spawnSync(
+    "python3",
+    ["-c", "import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); print(z.read('manifest.json').decode())", tmpZip],
+    { encoding: "utf8" }
+  );
+  assert.equal(out.status, 0, out.stderr);
+  const manifest = JSON.parse(out.stdout);
+  assert.equal(manifest.manifest_version, 3);
+  assert.ok(manifest.name.length <= 45, `Firefox name exceeds 45 chars: ${manifest.name}`);
+  assert.deepEqual(manifest.background, { scripts: ["src/background.js"], type: "module" });
+  assert.equal(manifest.background.service_worker, undefined);
+  assert.deepEqual(manifest.browser_specific_settings, {
+    gecko: {
+      id: "{d8c4a19e-7b2f-4e65-9a38-5c1f6e2d8b40}",
+      strict_min_version: "142.0",
+      data_collection_permissions: { required: ["none"] }
+    }
+  });
 });
 
 test("packager output does not depend on file timestamps", (t) => {
