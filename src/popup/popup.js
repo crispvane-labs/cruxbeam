@@ -249,7 +249,7 @@ async function init() {
     resetBtn.classList.add("is-selected");
     resetBtn.textContent = formatButtonLabel("Reset to Defaults", true);
     if (statusNote) {
-      statusNote.textContent = "Defaults restored. Shortcut: Alt+Shift+H";
+      statusNote.textContent = "Defaults restored. Shortcut: Alt+Shift+C";
     }
     setTimeout(() => {
       resetBtn.classList.remove("is-selected");

@@ -4,7 +4,7 @@ export const HELP_TOPICS = Object.freeze([
     title: "About",
     keywords: "version cruxbeam crosshair google sheets extension non-affiliation",
     body: [
-      "Cruxbeam — Crosshair Highlighter for Google Sheets™ (v0.2.0).",
+      "Cruxbeam — Crosshair Highlighter for Google Sheets™ (v0.2.1).",
       "Cruxbeam renders a fast, non-destructive row-and-column '+' crosshair overlay in your browser without modifying spreadsheet cells, formulas, or version history.",
       "Independent product: not affiliated with, sponsored by, or endorsed by Google LLC or Alphabet Inc. Google Sheets™ is a trademark of Google LLC."
     ]
@@ -12,13 +12,13 @@ export const HELP_TOPICS = Object.freeze([
   {
     id: "features-and-usage",
     title: "Features and Usage guide",
-    keywords: "crosshair light blue black highlight white text auto mode shortcut alt shift h",
+    keywords: "crosshair light blue black highlight white text auto mode shortcut alt shift c",
     body: [
       "Click any cell or drag a multi-cell range on Google Sheets™ to highlight both its row and column while keeping the active cell unobstructed.",
       "System Light Blue (Default): translucent light-blue strips that preserve existing cell text colors.",
       "Black Highlight / White Text & White Highlight / Black Text: high-contrast crosshair modes rendered via non-destructive visual compositing so cell text remains crisp and readable without modifying spreadsheet data.",
       "Switch Light/Dark modes (Auto mode, Light mode, Dark mode) changes the appearance of the Cruxbeam settings window only.",
-      "Keyboard shortcut: press Alt+Shift+H (Option+Shift+H on macOS) to toggle the crosshair on or off."
+      "Keyboard shortcut: press Alt+Shift+C (Option+Shift+C on macOS) to toggle the crosshair on or off."
     ]
   },
   {

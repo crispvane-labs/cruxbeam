@@ -12,7 +12,8 @@ test("manifest.json satisfies MV3, CWS, and Edge Add-ons baseline rules", () => 
   assert.ok(manifest.description.length > 0 && manifest.description.length <= 132);
   assert.equal("author" in manifest, false, "Deprecated author key must be omitted");
   assert.deepEqual(manifest.permissions, ["storage"]);
-  assert.deepEqual(manifest.host_permissions, ["https://docs.google.com/spreadsheets/*"]);
+  assert.equal("host_permissions" in manifest, false, "Redundant host_permissions should be omitted");
+  assert.deepEqual(manifest.content_scripts[0].matches, ["https://docs.google.com/spreadsheets/*"]);
   assert.equal(
     manifest.content_security_policy?.extension_pages,
     "script-src 'self'; object-src 'self'"

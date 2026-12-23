@@ -22,7 +22,7 @@ Cruxbeam — Crosshair Highlighter for Google Sheets™ draws a fast, non-destru
 **Switch Light/Dark modes** (`Auto mode`, `Light mode`, `Dark mode`) changes the Cruxbeam settings window only. It does not change the crosshair.
 
 ## Keyboard Shortcut
-- Toggle crosshair on or off: `Alt+Shift+H` (customizable in your browser's extension keyboard shortcuts page).
+- Toggle crosshair on or off: `Alt+Shift+C` (`Option+Shift+C` on macOS; customizable in your browser's extension keyboard shortcuts page).
 
 ## Privacy & Permissions
 - `storage`: Saves your local display preferences on your device.
