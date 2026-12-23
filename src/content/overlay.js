@@ -6,9 +6,8 @@
 
   const DEFAULT_VISUAL_STYLE = {
     highlightStyle: "light-blue",
-    effectiveTheme: "light",
     backgroundColor: "rgba(26, 115, 232, 0.16)",
-    mixBlendMode: "normal",
+    backdropFilter: "none",
     boxShadow: "none"
   };
 
@@ -29,7 +28,8 @@
           pointer-events: none;
           display: none;
           background-color: ${visualStyle.backgroundColor};
-          mix-blend-mode: ${visualStyle.mixBlendMode};
+          -webkit-backdrop-filter: ${visualStyle.backdropFilter};
+          backdrop-filter: ${visualStyle.backdropFilter};
           box-shadow: ${visualStyle.boxShadow};
           will-change: transform, width, height;
         }
@@ -54,7 +54,6 @@
       host.style.pointerEvents = "none";
       host.style.zIndex = "40";
       host.style.overflow = "hidden";
-      // Note: Do NOT set isolation: isolate on host so mix-blend-mode blends with the Google Sheets canvas beneath.
 
       const shadow = host.attachShadow({ mode: "closed" });
 
@@ -88,7 +87,6 @@
       }
       if (this.host) {
         this.host.dataset.style = this.visualStyle.highlightStyle;
-        this.host.dataset.theme = this.visualStyle.effectiveTheme;
       }
     }
 

@@ -13,14 +13,7 @@ function loadThemeApi() {
   return host.__CRUXBEAM__.theme;
 }
 
-const { resolveEffectiveTheme, isRgbColorDark, resolveOverlayVisualStyle } = loadThemeApi();
-
-test("resolveEffectiveTheme honors light, dark, and auto modes", () => {
-  assert.equal(resolveEffectiveTheme("light", true), "light");
-  assert.equal(resolveEffectiveTheme("dark", false), "dark");
-  assert.equal(resolveEffectiveTheme("auto", true), "dark");
-  assert.equal(resolveEffectiveTheme("auto", false), "light");
-});
+const { isRgbColorDark, resolveOverlayVisualStyle } = loadThemeApi();
 
 test("isRgbColorDark classifies light, dark, transparent, and invalid CSS colors safely", () => {
   assert.equal(isRgbColorDark("rgb(255, 255, 255)"), false);
@@ -31,72 +24,52 @@ test("isRgbColorDark classifies light, dark, transparent, and invalid CSS colors
   assert.equal(isRgbColorDark(null), false);
 });
 
-test("resolveOverlayVisualStyle uses system light blue with normal blend by default", () => {
+test("resolveOverlayVisualStyle uses system light blue by default", () => {
   const style = resolveOverlayVisualStyle({
     highlightStyle: "light-blue",
-    appearanceMode: "auto",
-    prefersDark: false,
     isCanvasDark: false
   });
   assert.equal(style.highlightStyle, "light-blue");
   assert.equal(style.backgroundColor, "rgba(26, 115, 232, 0.16)");
-  assert.equal(style.mixBlendMode, "normal");
+  assert.equal(style.backdropFilter, "none");
   assert.equal(style.boxShadow, "none");
 });
 
-test("resolveOverlayVisualStyle Light Mode monochrome produces black bg / white text on light sheet", () => {
+test("Black Highlight / White Text uses transparent backdrop-filter invert on light sheet (never hides text)", () => {
   const style = resolveOverlayVisualStyle({
-    highlightStyle: "monochrome",
-    appearanceMode: "light",
+    highlightStyle: "black-bg-white-text",
+    isCanvasDark: false
+  });
+  assert.equal(style.highlightStyle, "black-bg-white-text");
+  assert.equal(style.backgroundColor, "transparent");
+  assert.equal(style.backdropFilter, "invert(1) contrast(1.15)");
+});
+
+test("White Highlight / Black Text uses transparent backdrop-filter on both light and dark sheets (never hides text)", () => {
+  const onLight = resolveOverlayVisualStyle({
+    highlightStyle: "white-bg-black-text",
+    isCanvasDark: false
+  });
+  assert.equal(onLight.highlightStyle, "white-bg-black-text");
+  assert.equal(onLight.backgroundColor, "transparent");
+  assert.equal(onLight.boxShadow, "inset 0 0 0 1.5px #000000");
+
+  const onDark = resolveOverlayVisualStyle({
+    highlightStyle: "white-bg-black-text",
+    isCanvasDark: true
+  });
+  assert.equal(onDark.highlightStyle, "white-bg-black-text");
+  assert.equal(onDark.backgroundColor, "transparent");
+  assert.equal(onDark.backdropFilter, "invert(1) contrast(1.15)");
+});
+
+test("resolveOverlayVisualStyle is decoupled from settings window appearanceMode", () => {
+  const a = resolveOverlayVisualStyle({ highlightStyle: "black-bg-white-text", isCanvasDark: false });
+  const b = resolveOverlayVisualStyle({
+    highlightStyle: "black-bg-white-text",
+    appearanceMode: "dark",
     prefersDark: true,
     isCanvasDark: false
   });
-  assert.equal(style.highlightStyle, "monochrome");
-  assert.equal(style.effectiveTheme, "light");
-  assert.equal(style.backgroundColor, "#ffffff");
-  assert.equal(style.mixBlendMode, "difference");
-});
-
-test("resolveOverlayVisualStyle Dark Mode monochrome produces white bg / black text on dark sheet", () => {
-  const style = resolveOverlayVisualStyle({
-    highlightStyle: "monochrome",
-    appearanceMode: "dark",
-    prefersDark: false,
-    isCanvasDark: true
-  });
-  assert.equal(style.highlightStyle, "monochrome");
-  assert.equal(style.effectiveTheme, "dark");
-  assert.equal(style.backgroundColor, "#ffffff");
-  assert.equal(style.mixBlendMode, "difference");
-});
-
-test("resolveOverlayVisualStyle Dark Mode monochrome preserves white bg / black text on light sheet", () => {
-  const style = resolveOverlayVisualStyle({
-    highlightStyle: "monochrome",
-    appearanceMode: "dark",
-    prefersDark: false,
-    isCanvasDark: false
-  });
-  assert.equal(style.highlightStyle, "monochrome");
-  assert.equal(style.effectiveTheme, "dark");
-  assert.equal(style.backgroundColor, "#ffffff");
-  assert.equal(style.mixBlendMode, "darken");
-  assert.equal(style.boxShadow, "inset 0 0 0 1.5px #000000");
-});
-
-test("resolveOverlayVisualStyle Auto mode reacts to OS prefersDark", () => {
-  const autoLight = resolveOverlayVisualStyle({
-    highlightStyle: "monochrome",
-    appearanceMode: "auto",
-    prefersDark: false,
-    isCanvasDark: false
-  });
-  const autoDark = resolveOverlayVisualStyle({
-    highlightStyle: "monochrome",
-    appearanceMode: "auto",
-    prefersDark: true,
-    isCanvasDark: true
-  });
-  assert.equal(autoLight.effectiveTheme, "light");
-  assert.equal(autoDark.effectiveTheme, "dark");
+  assert.deepEqual(a, b);
 });

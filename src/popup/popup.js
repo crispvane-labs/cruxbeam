@@ -23,7 +23,8 @@ const darkMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 const STYLE_LABELS = {
   "light-blue": "System Light Blue",
-  monochrome: "High-Contrast Monochrome"
+  "black-bg-white-text": "Black Highlight / White Text",
+  "white-bg-black-text": "White Highlight / Black Text"
 };
 
 const MODE_LABELS = {
@@ -190,11 +191,13 @@ async function init() {
     chrome.runtime.sendMessage({ type: MESSAGE_TYPES.RESET_SETTINGS }, (response) => {
       if (response?.ok && response.settings) {
         renderSettings(response.settings);
+        resetBtn.classList.add("is-selected");
         resetBtn.textContent = formatButtonLabel("Reset to Defaults", true);
         if (statusNote) {
           statusNote.textContent = "Defaults restored. Shortcut: Alt+Shift+H";
         }
         setTimeout(() => {
+          resetBtn.classList.remove("is-selected");
           resetBtn.textContent = formatButtonLabel("Reset to Defaults", false);
         }, 1200);
       }

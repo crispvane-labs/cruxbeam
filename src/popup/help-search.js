@@ -12,11 +12,12 @@ export const HELP_TOPICS = Object.freeze([
   {
     id: "features-and-usage",
     title: "Features and Usage guide",
-    keywords: "crosshair light blue monochrome black white auto mode shortcut alt shift h",
+    keywords: "crosshair light blue black highlight white text auto mode shortcut alt shift h",
     body: [
       "Click any cell or drag a multi-cell range on Google Sheets™ to highlight both its row and column while keeping the active cell unobstructed.",
       "System Light Blue (Default): translucent light-blue strips that preserve existing cell text colors.",
-      "High-Contrast Monochrome: Light Mode shows black background with white text; Dark Mode shows white background with black text; Auto mode follows your OS appearance. Note: Monochrome uses real-time visual compositing without modifying spreadsheet data, so cells with pre-existing colored fills invert visually while highlighted.",
+      "Black Highlight / White Text & White Highlight / Black Text: high-contrast crosshair modes rendered via non-destructive visual compositing so cell text remains crisp and readable without modifying spreadsheet data.",
+      "Switch Light/Dark modes (Auto mode, Light mode, Dark mode) changes the appearance of the Cruxbeam settings window only.",
       "Keyboard shortcut: press Alt+Shift+H (Option+Shift+H on macOS) to toggle the crosshair on or off."
     ]
   },

@@ -2,7 +2,8 @@ export const STORAGE_KEY = "cruxbeam_settings_v1";
 
 export const VALID_HIGHLIGHT_STYLES = Object.freeze([
   "light-blue",
-  "monochrome"
+  "black-bg-white-text",
+  "white-bg-black-text"
 ]);
 
 export const VALID_APPEARANCE_MODES = Object.freeze([
@@ -29,7 +30,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
  * Validates and normalizes untrusted or partial settings input.
  * Always returns a clean settings object with safe defaults.
  * @param {unknown} raw
- * @returns {{ enabled: boolean, highlightStyle: "light-blue"|"monochrome", appearanceMode: "auto"|"light"|"dark" }}
+ * @returns {{ enabled: boolean, highlightStyle: "light-blue"|"black-bg-white-text"|"white-bg-black-text", appearanceMode: "auto"|"light"|"dark" }}
  */
 export function sanitizeSettings(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
@@ -55,8 +56,8 @@ export function sanitizeSettings(raw) {
 }
 
 /**
- * Resolves the effective color scheme ("light" or "dark") given the user's
- * appearance preference and the OS dark-mode flag.
+ * Resolves the effective color scheme ("light" or "dark") for the Cruxbeam
+ * settings/popup window given the user's appearance preference and OS dark flag.
  * @param {"auto"|"light"|"dark"} appearanceMode
  * @param {boolean} prefersDark
  * @returns {"light"|"dark"}

@@ -28,31 +28,43 @@ function createMemoryStorage(initial = {}) {
   };
 }
 
-test("sanitizeSettings returns safe defaults for empty or malformed inputs", () => {
+test("sanitizeSettings returns safe defaults for empty, legacy, or malformed inputs", () => {
   assert.deepEqual(sanitizeSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(sanitizeSettings(undefined), DEFAULT_SETTINGS);
   assert.deepEqual(
-    sanitizeSettings({ enabled: "yes", highlightStyle: "neon", appearanceMode: "sepia" }),
+    sanitizeSettings({ enabled: "yes", highlightStyle: "monochrome", appearanceMode: "sepia" }),
     DEFAULT_SETTINGS
   );
 });
 
-test("sanitizeSettings accepts valid settings", () => {
+test("sanitizeSettings accepts light-blue, black-bg-white-text, and white-bg-black-text", () => {
   assert.deepEqual(
     sanitizeSettings({
       enabled: false,
-      highlightStyle: "monochrome",
+      highlightStyle: "black-bg-white-text",
       appearanceMode: "dark"
     }),
     {
       enabled: false,
-      highlightStyle: "monochrome",
+      highlightStyle: "black-bg-white-text",
       appearanceMode: "dark"
+    }
+  );
+  assert.deepEqual(
+    sanitizeSettings({
+      enabled: true,
+      highlightStyle: "white-bg-black-text",
+      appearanceMode: "light"
+    }),
+    {
+      enabled: true,
+      highlightStyle: "white-bg-black-text",
+      appearanceMode: "light"
     }
   );
 });
 
-test("resolveEffectiveTheme honors light, dark, and auto modes", () => {
+test("resolveEffectiveTheme honors light, dark, and auto modes for settings window", () => {
   assert.equal(resolveEffectiveTheme("light", true), "light");
   assert.equal(resolveEffectiveTheme("dark", false), "dark");
   assert.equal(resolveEffectiveTheme("auto", true), "dark");
@@ -65,10 +77,13 @@ test("loadSettings, saveSettings, and resetSettings persist cleanly", async () =
   const initial = await loadSettings(storage);
   assert.deepEqual(initial, DEFAULT_SETTINGS);
 
-  const updated = await saveSettings({ highlightStyle: "monochrome", appearanceMode: "dark" }, storage);
+  const updated = await saveSettings(
+    { highlightStyle: "black-bg-white-text", appearanceMode: "dark" },
+    storage
+  );
   assert.deepEqual(updated, {
     enabled: true,
-    highlightStyle: "monochrome",
+    highlightStyle: "black-bg-white-text",
     appearanceMode: "dark"
   });
 

@@ -32,7 +32,7 @@ test("formatButtonLabel adds active tick prefix without duplicating", () => {
 test("searchHelpTopics supports Boolean AND, OR, NOT, exact phrases, and exclusions", () => {
   assert.equal(searchHelpTopics("").length, HELP_TOPICS.length);
 
-  const andResult = searchHelpTopics("monochrome AND shortcut");
+  const andResult = searchHelpTopics("black AND shortcut");
   assert.deepEqual(andResult.map((t) => t.id), ["features-and-usage"]);
 
   const orResult = searchHelpTopics("vulnerability OR trademark");

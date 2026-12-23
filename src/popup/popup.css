@@ -4,6 +4,10 @@
   --fg: #000000;
   --btn-bg: #000000;
   --btn-fg: #ffffff;
+  --btn-border: #000000;
+  --btn-selected-bg: #ffffff;
+  --btn-selected-fg: #000000;
+  --btn-selected-border: #000000;
   --border: #000000;
 }
 
@@ -12,6 +16,10 @@
   --fg: #ffffff;
   --btn-bg: #ffffff;
   --btn-fg: #000000;
+  --btn-border: #ffffff;
+  --btn-selected-bg: #000000;
+  --btn-selected-fg: #ffffff;
+  --btn-selected-border: #ffffff;
   --border: #ffffff;
 }
 
@@ -104,7 +112,7 @@ body {
   width: 100%;
   min-height: 34px;
   padding: 7px 10px;
-  border: 1px solid var(--border);
+  border: 2px solid var(--btn-border);
   border-radius: 8px;
   background-color: var(--btn-bg);
   color: var(--btn-fg);
@@ -112,6 +120,14 @@ body {
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+}
+
+.action-btn[aria-pressed="true"],
+.action-btn[aria-selected="true"],
+.action-btn.is-selected {
+  background-color: var(--btn-selected-bg);
+  color: var(--btn-selected-fg);
+  border-color: var(--btn-selected-border);
 }
 
 .action-btn:focus-visible,

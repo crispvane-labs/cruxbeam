@@ -2,15 +2,15 @@
   "use strict";
 
   const STORAGE_KEY = "cruxbeam_settings_v1";
+  const VALID_STYLES = ["light-blue", "black-bg-white-text", "white-bg-black-text"];
 
   function normalizeSettings(raw) {
     const stored = raw && typeof raw === "object" ? raw : {};
     return {
       enabled: typeof stored.enabled === "boolean" ? stored.enabled : true,
-      highlightStyle: stored.highlightStyle === "monochrome" ? "monochrome" : "light-blue",
-      appearanceMode: ["auto", "light", "dark"].includes(stored.appearanceMode)
-        ? stored.appearanceMode
-        : "auto"
+      highlightStyle: VALID_STYLES.includes(stored.highlightStyle)
+        ? stored.highlightStyle
+        : "light-blue"
     };
   }
 
@@ -54,20 +54,13 @@
 
     const overlay = new ns.CrosshairOverlay();
     const observer = new ns.SheetsObserver({ overlay, geometry: ns.geometry });
-    const darkMediaQuery =
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null;
 
     let currentSettings = await readSettings();
 
     function applyState() {
-      const prefersDark = Boolean(darkMediaQuery?.matches);
       const isCanvasDark = detectSheetCanvasDark(ns.theme.isRgbColorDark);
       const visualStyle = ns.theme.resolveOverlayVisualStyle({
         highlightStyle: currentSettings.highlightStyle,
-        appearanceMode: currentSettings.appearanceMode,
-        prefersDark,
         isCanvasDark
       });
 
@@ -80,14 +73,6 @@
     }
 
     applyState();
-
-    if (darkMediaQuery && typeof darkMediaQuery.addEventListener === "function") {
-      darkMediaQuery.addEventListener("change", () => {
-        if (currentSettings.appearanceMode === "auto") {
-          applyState();
-        }
-      });
-    }
 
     if (chrome?.storage?.onChanged) {
       chrome.storage.onChanged.addListener((changes, areaName) => {
