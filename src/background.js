@@ -10,9 +10,13 @@ async function syncBadge(enabled) {
   if (!chrome?.action) {
     return;
   }
-  await chrome.action.setBadgeText({ text: enabled ? "" : "OFF" });
-  if (!enabled) {
-    await chrome.action.setBadgeBackgroundColor({ color: "#000000" });
+  try {
+    await chrome.action.setBadgeText({ text: enabled ? "" : "OFF" });
+    if (!enabled) {
+      await chrome.action.setBadgeBackgroundColor({ color: "#000000" });
+    }
+  } catch {
+    // The badge only mirrors a setting that is already saved, so its failure is not a save failure
   }
 }
 

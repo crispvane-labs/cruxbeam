@@ -39,3 +39,14 @@ test("selected buttons invert in both themes", () => {
   assert.match(block("light"), /--btn-selected-bg: #ffffff;\s*--btn-selected-fg: #000000;\s*--btn-selected-border: #000000;/);
   assert.match(block("dark"), /--btn-selected-bg: #000000;\s*--btn-selected-fg: #ffffff;\s*--btn-selected-border: #ffffff;/);
 });
+
+test("popup applies Auto appearance before the first storage read", () => {
+  const init = js.match(/async function init\(\) \{[\s\S]*?\n\}/);
+  assert.ok(init, "init() must exist");
+  const body = init[0];
+  const themeAt = body.indexOf('applyPopupTheme("auto")');
+  const loadAt = body.indexOf("await loadSettings()");
+  assert.ok(themeAt >= 0, "init() must apply Auto appearance immediately");
+  assert.ok(loadAt >= 0, "init() must load stored settings");
+  assert.ok(themeAt < loadAt, "Auto appearance must be applied before awaiting storage");
+});

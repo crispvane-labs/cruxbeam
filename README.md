@@ -7,7 +7,7 @@
 - **Default System Light Blue:** Soft light-blue row and column highlight that preserves existing cell text color.
 - **High-Contrast Styles:** `Black Highlight / White Text` and `White Highlight / Black Text`, chosen in Settings and applied with visual filters that keep cell text visible.
 - **Settings Window Appearance:** `Auto mode`, `Light mode`, and `Dark mode` change the Cruxbeam window only, never the spreadsheet crosshair.
-- **Least-Privilege & Zero-PII:** Uses only `storage` and `https://docs.google.com/spreadsheets/*` host permissions; zero telemetry, zero remote scripts, zero accounts.
+- **Least-Privilege & Zero-PII:** Declares only the `storage` permission and scopes its content script solely to `https://docs.google.com/spreadsheets/*`; zero telemetry, zero remote scripts, zero accounts.
 
 ## Local Development & Automated Tests
 

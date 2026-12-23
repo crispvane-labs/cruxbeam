@@ -4,7 +4,7 @@
 **Publisher:** Cruxbeam Contributors
 
 ## 1. Zero-PII Local-First Architecture
-Cruxbeam operates 100% locally in your browser without collecting, storing, selling, or transmitting Personal Identifying Information (PII), spreadsheet contents, browsing history, analytics, advertising identifiers, or telemetry.
+Cruxbeam operates 100% locally in your browser without collecting, storing on external servers, selling, or transmitting Personal Identifying Information (PII), cell values, formulas, browsing history, analytics, advertising identifiers, or telemetry. The extension reads selection-border geometry and computed visual styles locally to position and theme the overlay; it does not extract cell values or formulas.
 
 ## 2. Data Stored Locally on Your Device
 Your display preferences (crosshair enabled state, highlight style, and Light/Dark/Auto appearance mode) are stored solely on your device in `chrome.storage.local`. You can reset or clear them at any time from the extension or by uninstalling Cruxbeam.
@@ -14,7 +14,7 @@ Your display preferences (crosshair enabled state, highlight style, and Light/Da
 - **EU AI Act Article 50:** Cruxbeam does not include AI chatbots or synthetic media generation.
 
 ## 4. Chrome Web Store & Microsoft Edge Add-ons Limited Use
-Cruxbeam adheres strictly to the Chrome Web Store User Data Policy (including Limited Use requirements) and Microsoft Edge Add-ons Developer Policies. Permissions (`storage` and `https://docs.google.com/spreadsheets/*`) are requested solely to render the visual crosshair overlay on Google Sheets™ and save your local display preferences—never for tracking, profiling, or advertising.
+Cruxbeam adheres strictly to the Chrome Web Store User Data Policy (including Limited Use requirements) and Microsoft Edge Add-ons Developer Policies. The extension declares only the `storage` permission for local display preferences; its content script is scoped exclusively to `https://docs.google.com/spreadsheets/*` solely to render the visual crosshair overlay—never for tracking, profiling, or advertising.
 
 ## 5. Legal Rights & Statutory Consumer Guarantees
 - **GDPR / UK GDPR / CCPA-CPRA / Australian Privacy Principles:** Because Cruxbeam collects no personal data on external servers, no remote user profile exists to access, sell, or erase.

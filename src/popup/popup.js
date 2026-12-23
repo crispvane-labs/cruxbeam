@@ -40,7 +40,10 @@ const MODE_LABELS = {
   dark: "Dark mode"
 };
 
+const SHORTCUT_NOTE = "Shortcut: Alt+Shift+C";
+
 let currentSettings = null;
+let settingsVersion = 0;
 let activeTab = "settings";
 let activeHelpTopicId = null;
 
@@ -163,10 +166,17 @@ function closeHelpDetail() {
 }
 
 async function sendMessage(message) {
+  const version = settingsVersion;
   try {
     const response = await chrome.runtime.sendMessage(message);
     if (response?.ok && response.settings) {
-      renderSettings(response.settings);
+      // A change event that arrived meanwhile is at least as new as this reply
+      if (version === settingsVersion) {
+        renderSettings(response.settings);
+      }
+      if (statusNote) {
+        statusNote.textContent = SHORTCUT_NOTE;
+      }
       return true;
     }
   } catch {
@@ -191,17 +201,26 @@ function selectTab(tab) {
 }
 
 async function init() {
-  const settings = await loadSettings().catch(() => sanitizeSettings(null));
-  renderTabs();
-  renderSettings(settings);
-  showHelpList("");
+  // Paint Auto immediately so a dark OS theme does not flash the default light popup
+  // while chrome.storage.local is still loading.
+  applyPopupTheme("auto");
 
-  // Keeps the window in step with the keyboard shortcut while it is open
+  // Keeps the window in step with the keyboard shortcut while it is open. Subscribed before the
+  // first read so a change made during start-up is not lost.
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName === "local" && changes[STORAGE_KEY]) {
+      settingsVersion += 1;
       renderSettings(sanitizeSettings(changes[STORAGE_KEY].newValue));
     }
   });
+
+  const version = settingsVersion;
+  const settings = await loadSettings().catch(() => sanitizeSettings(null));
+  renderTabs();
+  if (version === settingsVersion) {
+    renderSettings(settings);
+  }
+  showHelpList("");
 
   navHelp?.addEventListener("click", () => {
     selectTab("help");
@@ -249,7 +268,7 @@ async function init() {
     resetBtn.classList.add("is-selected");
     resetBtn.textContent = formatButtonLabel("Reset to Defaults", true);
     if (statusNote) {
-      statusNote.textContent = "Defaults restored. Shortcut: Alt+Shift+C";
+      statusNote.textContent = `Defaults restored. ${SHORTCUT_NOTE}`;
     }
     setTimeout(() => {
       resetBtn.classList.remove("is-selected");

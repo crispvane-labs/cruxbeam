@@ -18,7 +18,8 @@
   const MODAL_SELECTORS = [
     ".modal-dialog:not([aria-hidden='true'])",
     ".docs-dialog:not([aria-hidden='true'])",
-    "[role='dialog']:not([aria-hidden='true'])"
+    "[role='dialog']:not([aria-hidden='true'])",
+    "[role='alertdialog']:not([aria-hidden='true'])"
   ];
 
   function isElementVisible(el) {
@@ -154,9 +155,10 @@
   }
 
   /**
-   * Returns the visible (pane-clipped) box of every separate range drawn for `selector`.
+   * Returns every separate range drawn for `selector`: its full box, the pane box that clips it
+   * and the part that is visible (null when it is scrolled out of its pane).
    */
-  function collectVisibleRanges(selector, geometry) {
+  function collectRanges(selector, geometry) {
     const byParent = new Map();
     for (const node of document.querySelectorAll(selector)) {
       if (!isElementVisible(node)) {
@@ -172,24 +174,48 @@
       const clip = findClipRect(node, geometry.intersectRects);
       for (const range of geometry.groupTouchingRects(rects)) {
         const visible = clip ? geometry.intersectRects(range, clip) : range;
-        if (visible && (visible.width > 0 || visible.height > 0)) {
-          ranges.push(visible);
-        }
+        const isShown = visible && (visible.width > 0 || visible.height > 0);
+        ranges.push({ full: range, clip, visible: isShown ? visible : null });
       }
     }
     return ranges;
   }
 
+  function isSameBox(a, b) {
+    return a === b || Boolean(a && b && ["left", "top", "width", "height"].every((key) => a[key] === b[key]));
+  }
+
+  function containsCenter(outer, inner) {
+    const cx = inner.left + inner.width / 2;
+    const cy = inner.top + inner.height / 2;
+    return cx >= outer.left && cx <= outer.left + outer.width && cy >= outer.top && cy <= outer.top + outer.height;
+  }
+
   function findSelectionRect(geometry) {
     const usable = (rect) => (rect && rect.width >= 4 && rect.height >= 4 ? rect : null);
-    let active = null;
+    const visibleParts = (ranges) => ranges.map((range) => range.visible).filter(Boolean);
+
+    let activeRanges = [];
     for (const selector of ACTIVE_CELL_SELECTORS) {
-      active = usable(geometry.mergeSelectionRects(collectVisibleRanges(selector, geometry)));
-      if (active) {
+      activeRanges = collectRanges(selector, geometry).filter((range) => usable(range.full));
+      if (activeRanges.length > 0) {
         break;
       }
     }
-    return usable(geometry.pickActiveSelection(collectVisibleRanges(SELECTION_SELECTOR, geometry), active));
+    const selections = collectRanges(SELECTION_SELECTOR, geometry);
+    const active = usable(geometry.mergeSelectionRects(visibleParts(activeRanges)));
+    if (active || activeRanges.length === 0) {
+      return usable(geometry.pickActiveSelection(visibleParts(selections), active));
+    }
+
+    // The active cell is scrolled out of its pane. Only the range that holds it, in the same
+    // pane, may keep the crosshair; any other range on screen is not the active one.
+    const owner = selections.find((selection) =>
+      activeRanges.some(
+        (range) => isSameBox(range.clip, selection.clip) && containsCenter(selection.full, range.full)
+      )
+    );
+    return usable(owner?.visible);
   }
 
   class SheetsObserver {

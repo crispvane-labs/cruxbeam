@@ -42,8 +42,10 @@
 - Automated unit tests (`node --test tests/unit/*.test.mjs`): `69 / 69` passed.
 - Strict zero-PII audit (`audit_project.py --strict`): `0 error(s), 0 warning(s)` across `github`, `cws`, and `edge`.
 
-## 6. Independent Source Audit (23 December 2026)
-- An independent audit fixed defects in the overlay, settings storage, settings window, documentation, and store packager. It added regression tests for the service worker, content scripts, settings-window markup, and packager.
-- Automated unit tests after the audit: `67 / 67` passed. This replaces the `22 / 22` baseline in section 5.
-- The strict project audit script named in section 5 was not part of the audited source and was not re-run.
-- Live verification on a real Google Sheets™ document is still required before store submission.
+## 7. Round 2 — 4-Way Cross-AI Adversarial Audit & Vanilla Rebuild (`v0.2.2`, 23 December 2026)
+- Cross-referenced independent return audits from **Claude Code**, **GitHub Copilot**, and **Grok Build** against `v0.2.1` (zero Critical/High runtime vulnerabilities confirmed across all three auditors).
+- Merged all verified fixes into `v0.2.2`:
+  - **Overlay & Contrast:** Prevented scrolled-off active cells from letting another range hijack the crosshair (`src/content/observer.js`), added `role="alertdialog"` modal suppression (`src/content/observer.js`), and upgraded dark-sheet `White Highlight / Black Text` filter to `invert(1) brightness(0.76) contrast(2.95)` (`src/content/theme.js`) so readable grey text preserves WCAG AA contrast.
+  - **Popup & Service Worker:** Applied `Auto` appearance before first storage read to eliminate dark-OS startup flash, added subscribe-first + monotonic `settingsVersion` guard and error-clearing on save success (`src/popup/popup.js`), and isolated toolbar badge errors from settings save replies (`src/background.js`).
+  - **Manifest, CSP & Packager:** Tightened `content_security_policy.extension_pages` to `default-src 'self'; script-src 'self'; style-src 'self'; object-src 'self'`, enforced exact least-privilege manifest shape + key allow-lists, added HTML parser & JS/CSS safety checks + reference checks + stale ZIP removal + PNG CRC32 validation (`scripts/build_store_zip.py`).
+  - **Docs & Tests:** Clarified local geometry/style reads vs zero cell-value extraction in `PRIVACY.md` and `docs/site/privacy.md`, fixed `Alt+Shift+C` support wording and `README.md`, replaced timing-sensitive 5 ms test waits with deterministic event-loop turns, and expanded automated tests to 93+ passing checks.

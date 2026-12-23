@@ -26,5 +26,5 @@ Cruxbeam — Crosshair Highlighter for Google Sheets™ draws a fast, non-destru
 
 ## Privacy & Permissions
 - `storage`: Saves your local display preferences on your device.
-- `https://docs.google.com/spreadsheets/*`: Allows Cruxbeam to draw the crosshair overlay exclusively on Google Sheets™ tabs.
+- Content-script scope: Runs exclusively on `https://docs.google.com/spreadsheets/*` tabs.
 - Full Privacy Policy: `https://crispvanelabs.com/cruxbeam/privacy`.

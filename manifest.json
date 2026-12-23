@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Cruxbeam — Crosshair Highlighter for Google Sheets™",
   "short_name": "Cruxbeam",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Highlight the active row and column in Google Sheets with a fast, non-destructive crosshair overlay in light blue or monochrome.",
   "permissions": [
     "storage"
@@ -50,6 +50,6 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'self'"
   }
 }

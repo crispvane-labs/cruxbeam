@@ -70,3 +70,16 @@ test("install or update keeps existing preferences", async () => {
   await listeners.installed();
   assert.deepEqual(store, before);
 });
+
+test("a toolbar badge failure does not report a saved change as failed", async () => {
+  store = {};
+  const original = chrome.action.setBadgeText;
+  chrome.action.setBadgeText = async () => { throw new Error("no toolbar"); };
+  try {
+    const response = await send({ type: "CRUXBEAM_UPDATE_SETTINGS", payload: { enabled: false } });
+    assert.equal(response.ok, true);
+    assert.equal(store[KEY].enabled, false);
+  } finally {
+    chrome.action.setBadgeText = original;
+  }
+});

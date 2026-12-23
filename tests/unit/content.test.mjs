@@ -6,7 +6,13 @@ import test from "node:test";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const KEY = "cruxbeam_settings_v1";
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+// Counts event-loop turns, not milliseconds: a short timer can fire before the queued frame when
+// the machine is busy, which made these tests fail at random.
+async function settle() {
+  for (let turn = 0; turn < 10; turn += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
 
 class FakeElement {
   constructor({ cls = "", id = "", rect = [0, 0, 0, 0], style = {}, attrs = {} } = {}, children = []) {
@@ -28,7 +34,7 @@ class FakeElement {
       const target = selector.split(" ").pop();
       if (target === "canvas") return el.cls === "canvas";
       if (target.startsWith("#")) return el.id === target.slice(1);
-      if (target.startsWith("[role")) return el.attrs.role === "dialog";
+      if (target.startsWith("[role")) return el.attrs.role === target.match(/role='(\w+)'/)[1];
       if (target.startsWith("[class")) return el.cls.includes("active-cell-border");
       return el.cls === target.slice(1).split(":")[0];
     });
@@ -203,4 +209,47 @@ test("overlay is removed once the extension context is invalidated", async () =>
   await settle();
   assert.equal(env.strips, null);
   assert.equal(env.destroyed, true);
+});
+
+test("another range does not take over when the active cell is scrolled out of view", async () => {
+  const env = mount({
+    main: [
+      ...borders("active-cell-border", [300, 60, 100, 21]),
+      ...borders("selection-border", [300, 60, 100, 21]),
+      ...borders("selection-border", [600, 310, 100, 21])
+    ]
+  });
+  await settle();
+  assert.equal(env.strips, null);
+});
+
+test("a tall range stays highlighted when only its active cell is scrolled out of view", async () => {
+  const env = mount({
+    main: [
+      ...borders("active-cell-border", [300, 60, 100, 21]),
+      ...borders("selection-border", [300, 60, 100, 340]),
+      ...borders("selection-border", [600, 310, 100, 21])
+    ]
+  });
+  await settle();
+  assert.deepEqual(env.strips.left, { left: 0, top: 121, width: 300, height: 279 });
+  assert.deepEqual(env.strips.bottom, { left: 300, top: 400, width: 100, height: 200 });
+});
+
+test("a frozen-row range is not mistaken for the range of a cell scrolled beneath it", async () => {
+  const env = mount({
+    frozen: borders("selection-border", [300, 100, 100, 21]),
+    main: borders("active-cell-border", [300, 100, 100, 21])
+  });
+  await settle();
+  assert.equal(env.strips, null);
+});
+
+test("an ARIA alert dialog hides the crosshair", async () => {
+  const env = mount({
+    main: borders("active-cell-border", [300, 310, 100, 21]),
+    bodyChildren: [new FakeElement({ rect: [400, 200, 300, 200], attrs: { role: "alertdialog" } })]
+  });
+  await settle();
+  assert.equal(env.strips, null);
 });

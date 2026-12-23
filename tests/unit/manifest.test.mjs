@@ -16,8 +16,14 @@ test("manifest.json satisfies MV3, CWS, and Edge Add-ons baseline rules", () => 
   assert.deepEqual(manifest.content_scripts[0].matches, ["https://docs.google.com/spreadsheets/*"]);
   assert.equal(
     manifest.content_security_policy?.extension_pages,
-    "script-src 'self'; object-src 'self'"
+    "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'self'"
   );
+});
+
+test("store legal files required by the packager exist at the extension root", () => {
+  for (const name of ["LICENSE", "PRIVACY.md", "TRADEMARK_NOTICE.md"]) {
+    assert.ok(fs.existsSync(path.join(ROOT, name)), `Missing store file: ${name}`);
+  }
 });
 
 test("manifest icon and script paths exist on disk", () => {

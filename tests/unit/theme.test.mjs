@@ -60,7 +60,7 @@ test("White Highlight / Black Text uses transparent backdrop-filter on both ligh
   });
   assert.equal(onDark.highlightStyle, "white-bg-black-text");
   assert.equal(onDark.backgroundColor, "transparent");
-  assert.equal(onDark.backdropFilter, "invert(1) contrast(1.15)");
+  assert.match(onDark.backdropFilter, /^invert\(1\) /);
 });
 
 test("resolveOverlayVisualStyle is decoupled from settings window appearanceMode", () => {
@@ -127,6 +127,19 @@ test("Black Highlight on a dark sheet never reduces readable text contrast", () 
       const before = contrastRatio(surface / 255, text / 255);
       const after = contrastRatio(applyFilter(backdropFilter, surface / 255), applyFilter(backdropFilter, text / 255));
       assert.ok(after >= before, `surface ${surface} text ${text}: ${before} -> ${after}`);
+    }
+  }
+});
+
+test("White Highlight on a dark sheet gives a near-white band and never reduces readable text contrast", () => {
+  const { backdropFilter } = resolveOverlayVisualStyle({ highlightStyle: "white-bg-black-text", isCanvasDark: true });
+  for (const surface of [0, 0x12, 0x20, 0x24]) {
+    const band = applyFilter(backdropFilter, surface / 255);
+    assert.ok(band >= 0.94, `surface ${surface} became ${band}`);
+    for (let text = 0x40; text <= 0xff; text += 1) {
+      const before = contrastRatio(surface / 255, text / 255);
+      const after = contrastRatio(band, applyFilter(backdropFilter, text / 255));
+      assert.ok(after >= Math.min(before, 7), `surface ${surface} text ${text}: ${before} -> ${after}`);
     }
   }
 });

@@ -105,11 +105,13 @@
 
     // highlightStyle === "white-bg-black-text"
     if (isCanvasDark) {
-      // Dark sheet canvas (dark bg + white text) -> invert(1) produces pure white bg + pure black text
+      // Dark sheet canvas (dark bg + white text) -> inverted to a near-white bg + black text.
+      // invert() alone brings mid-grey text closer to the surface, so the later steps darken
+      // text while keeping dark-theme greys (#202124) at 95% white or brighter.
       return {
         highlightStyle: "white-bg-black-text",
         backgroundColor: "transparent",
-        backdropFilter: "invert(1) contrast(1.15)",
+        backdropFilter: "invert(1) brightness(0.76) contrast(2.95)",
         boxShadow: "none"
       };
     }
